@@ -199,10 +199,34 @@ Pour créer un abonnement, utilisez `mode: "subscription"` et ajoutez `recurring
 {
   "billing_address_collection": "required",
   "shipping_address_collection": {
-    "allowed_countries": ["CG", "CD", "CI", "SN"]
+    "allowed_countries": ["CG"]
   }
 }
 ```
+
+| Champ | Effet |
+|-------|-------|
+| `billing_address_collection` | `required` : la page de paiement demande l'adresse de facturation. `auto` (ou absent) : elle n'est pas demandée. |
+| `shipping_address_collection.allowed_countries` | Liste de codes pays ISO 3166-1 alpha-2 (250 au plus). Non vide : la page demande l'adresse de livraison, et son pays doit figurer dans la liste. |
+
+Ces réglages sont enregistrés sur la session. Les adresses saisies par le client sont renvoyées dans `billing_address` et `shipping_address` par `GET /v1/checkout/sessions/{id}`.
+
+Le contrôle a lieu **au paiement**, quel que soit le moyen de paiement. Si une adresse exigée manque, le paiement est refusé en `422` et aucun débit n'est lancé :
+
+```json
+{
+  "success": false,
+  "code": "required_fields_missing",
+  "error": "Missing required fields: billing_address",
+  "fields": ["billing_address"]
+}
+```
+
+Une adresse de livraison dans un pays absent de `allowed_countries` est refusée en `422` avec le code `shipping_country_not_allowed`.
+
+<Warning>
+  La page de paiement hébergée ne propose aujourd'hui que la République du Congo (`CG`) comme pays de livraison. Une liste `allowed_countries` qui ne contient pas `CG` rend la session impayable depuis cette page.
+</Warning>
 
 ### Collecter le numéro de téléphone
 
