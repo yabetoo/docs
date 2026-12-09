@@ -76,7 +76,7 @@ curl -X POST https://buy.api.yabetoopay.com/v1/checkout/sessions \
 | `customer_email` | string | Email du client (pré-remplit le formulaire) |
 | `client_reference_id` | string | Votre référence interne (ex: ID commande) |
 | `allow_promotion_codes` | boolean | Autoriser les codes promo |
-| `locale` | string | Langue de la page (`fr`, `en`, etc.) |
+| `locale` | string | Enregistrée sur la session. La page de paiement ne la lit pas encore. |
 | `expires_at` | number | Timestamp Unix d'expiration |
 | `metadata` | object | Données personnalisées |
 
@@ -204,13 +204,15 @@ Pour créer un abonnement, utilisez `mode: "subscription"` et ajoutez `recurring
 }
 ```
 
-### Collecter le numéro de téléphone
+Les codes de `allowed_countries` sont des codes ISO 3166-1 alpha-2 attribués (`CG`, `FR`…). Ils sont acceptés en minuscules et enregistrés en majuscules. Un code inconnu (`C0`, `UK`, `XK`…) refuse la création de la session en `422`.
+
+### Numéro de téléphone
+
+La page de paiement envoie toujours le numéro Mobile Money du client dans `customer_phone` ; elle ne demande pas d'autre numéro. `phone_number_collection` n'accepte donc que `{ "enabled": false }`. `{ "enabled": true }` refuse la création de la session en `422` :
 
 ```json
 {
-  "phone_number_collection": {
-    "enabled": true
-  }
+  "message": "`phone_number_collection` is not supported and would be silently ignored. ..."
 }
 ```
 
@@ -244,10 +246,12 @@ Pour créer un abonnement, utilisez `mode: "subscription"` et ajoutez `recurring
 
 | Valeur | Texte du bouton |
 |--------|-----------------|
-| `auto` | Automatique selon le contexte |
-| `pay` | "Payer" |
-| `book` | "Réserver" |
-| `donate` | "Faire un don" |
+| `auto` (ou absent) | "Payer 10 000 FCFA" |
+| `pay` | "Payer 10 000 FCFA" |
+| `book` | "Réserver - 10 000 FCFA" |
+| `donate` | "Faire un don de 10 000 FCFA" |
+
+En mode `subscription`, le bouton affiche toujours "S'abonner", quel que soit `submit_type`.
 
 ### Quantité ajustable
 
@@ -288,7 +292,6 @@ curl -X POST https://buy.api.yabetoopay.com/v1/checkout/sessions \
     "client_reference_id": "order_12345",
     "allow_promotion_codes": true,
     "billing_address_collection": "required",
-    "phone_number_collection": { "enabled": true },
     "locale": "fr",
     "metadata": {
       "order_id": "12345",

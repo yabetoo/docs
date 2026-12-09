@@ -76,7 +76,7 @@ curl -X POST https://buy.api.yabetoopay.com/v1/checkout/sessions \
 | `customer_email` | string | Customer email (pre-fills the form) |
 | `client_reference_id` | string | Your internal reference (e.g., order ID) |
 | `allow_promotion_codes` | boolean | Allow promo codes |
-| `locale` | string | Page language (`fr`, `en`, etc.) |
+| `locale` | string | Stored on the session. The payment page does not read it yet. |
 | `expires_at` | number | Unix timestamp for expiration |
 | `metadata` | object | Custom data |
 
@@ -204,13 +204,15 @@ To create a subscription, use `mode: "subscription"` and add `recurring` in `pri
 }
 ```
 
-### Collect Phone Number
+`allowed_countries` takes assigned ISO 3166-1 alpha-2 codes (`CG`, `FR`…). Lowercase codes are accepted and stored in uppercase. An unknown code (`C0`, `UK`, `XK`…) refuses the session creation with a `422`.
+
+### Phone Number
+
+The payment page always sends the customer's Mobile Money number in `customer_phone`; it does not ask for another number. `phone_number_collection` therefore only accepts `{ "enabled": false }`. `{ "enabled": true }` refuses the session creation with a `422`:
 
 ```json
 {
-  "phone_number_collection": {
-    "enabled": true
-  }
+  "message": "`phone_number_collection` is not supported and would be silently ignored. ..."
 }
 ```
 
@@ -244,10 +246,12 @@ To create a subscription, use `mode: "subscription"` and add `recurring` in `pri
 
 | Value | Button Text |
 |-------|-------------|
-| `auto` | Automatic based on context |
-| `pay` | "Pay" |
-| `book` | "Book" |
-| `donate` | "Donate" |
+| `auto` (or omitted) | "Pay 10,000 FCFA" |
+| `pay` | "Pay 10,000 FCFA" |
+| `book` | "Book - 10,000 FCFA" |
+| `donate` | "Donate 10,000 FCFA" |
+
+In `subscription` mode, the button always reads "Subscribe", whatever `submit_type` is.
 
 ### Adjustable Quantity
 
@@ -288,7 +292,6 @@ curl -X POST https://buy.api.yabetoopay.com/v1/checkout/sessions \
     "client_reference_id": "order_12345",
     "allow_promotion_codes": true,
     "billing_address_collection": "required",
-    "phone_number_collection": { "enabled": true },
     "locale": "en",
     "metadata": {
       "order_id": "12345",
