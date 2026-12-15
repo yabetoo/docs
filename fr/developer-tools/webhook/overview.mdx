@@ -53,7 +53,7 @@ Suivez ces étapes pour configurer un point de terminaison webhook pour votre in
 <Note>
 Votre point de terminaison **doit accepter les requêtes HTTP `POST`** de Yabetoo et répondre avec un code de statut `200 OK` dans un délai raisonnable (généralement moins de 5 secondes).
 
-Si votre serveur ne répond pas ou renvoie un statut non-2xx, Yabetoo **réessaiera** la livraison plusieurs fois sur une courte période.
+Si votre serveur ne répond pas, ou renvoie un statut `5xx`, `408` ou `429`, Yabetoo **réessaie** la livraison jusqu'à 6 fois, à intervalles croissants (de 1 minute à 24 heures). Tout autre statut `4xx` est un refus définitif : la livraison n'est pas renvoyée automatiquement.
 </Note>
 
 ## En-têtes de sécurité Webhook

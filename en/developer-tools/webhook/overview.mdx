@@ -53,7 +53,7 @@ Follow these steps to set up a webhook endpoint for your Yabetoo integration
 <Note>
 Your endpoint **must accept HTTP `POST` requests** from Yabetoo and respond with a `200 OK` status code within a reasonable time (usually under 5 seconds).
 
-If your server fails to respond or returns a non-2xx status, Yabetoo will **retry** the delivery several times over a short period.
+If your server does not respond, or returns a `5xx`, `408` or `429` status, Yabetoo **retries** the delivery up to 6 times, at increasing intervals (from 1 minute to 24 hours). Any other `4xx` status is a permanent refusal: the delivery is not resent automatically.
 
 </Note>
 
