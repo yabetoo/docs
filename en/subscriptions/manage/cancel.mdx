@@ -81,6 +81,13 @@ An **immediate** cancellation emits it only once, with `status: "canceled"`.
 emission takes away weeks the customer has paid for.
 </Warning>
 
+## Cancellation for non-payment
+
+If you set `after_last_retry` to `cancel`, a subscription whose last retry fails is canceled
+without your calling this route: `status: "canceled"`, `cancelReason: "payment_failed"`, and one
+`subscription.canceled` with `reason: "payment_failed"`. The unpaid invoice stays `open`. See
+[Failed payments](/en/subscriptions/billing/failed-payments).
+
 ## During a trial
 
 Prefer `cancelImmediately: true`: see [Trials](/en/subscriptions/create/trials#cancelling-during-a-trial).

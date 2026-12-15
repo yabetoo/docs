@@ -41,8 +41,9 @@ Produit ──► Prix (récurrent) ──► Abonnement ──► Facture (une 
     La facture passe `paid`, vous recevez `invoice.paid`, la période avance.
   </Step>
   <Step title="Échec">
-    L'abonnement passe `past_due`, et trois relances automatiques partent à J+1, J+3 et J+7.
-    Voir [Paiements échoués](/fr/subscriptions/billing/failed-payments).
+    L'abonnement passe `past_due`, le client est prévenu par e-mail, et trois relances
+    automatiques partent par défaut à J+1, J+4 et J+11. Vous réglez ce calendrier, et décidez si
+    l'abonnement est résilié après la dernière relance. Voir [Paiements échoués](/fr/subscriptions/billing/failed-payments).
   </Step>
 </Steps>
 
@@ -85,10 +86,13 @@ toute sa facturation suit ce mode. Pour simuler le passage du temps en test, uti
 
 Pour ne pas le découvrir en production :
 
-- **Pas de changement de prix** sur un abonnement existant. Seule la **quantité** d'une ligne se
-  modifie (`PUT /v1/subscriptions/{id}/quantity`). Pour changer d'offre : annuler et recréer.
-- **Pas d'annulation automatique** après les relances : un abonnement impayé reste `past_due`
-  jusqu'à ce que vous le régularisiez ou l'annuliez.
+- **Pas de changement de prix immédiat** sur un abonnement existant. Un changement de formule
+  ([`change-plan`](/fr/subscriptions/manage/change-plan)) ne s'applique qu'au prochain
+  renouvellement, sans prorata. La **quantité** d'une ligne se modifie à part
+  (`PUT /v1/subscriptions/{id}/quantity`).
+- **Pas d'annulation automatique par défaut** après les relances : un abonnement impayé reste
+  `past_due` jusqu'à ce que vous le régularisiez ou l'annuliez, sauf si vous réglez
+  `after_last_retry` sur `cancel`.
 - **Pas de crédit automatique** sur une baisse de quantité en cours de période.
-- **Pas d'e-mail automatique** au client pour un échec de paiement, une annulation ou une fin
-  d'essai : seules les factures sont envoyées par e-mail.
+- **Pas d'e-mail automatique** au client pour une annulation ou une fin d'essai. Il reçoit les
+  factures et un e-mail à chaque échec de paiement.

@@ -40,8 +40,9 @@ Product ──► Price (recurring) ──► Subscription ──► Invoice (on
     The invoice becomes `paid`, you receive `invoice.paid`, the period advances.
   </Step>
   <Step title="Failure">
-    The subscription becomes `past_due`, and three automatic retries go out at D+1, D+3 and D+7.
-    See [Failed payments](/en/subscriptions/billing/failed-payments).
+    The subscription becomes `past_due`, the customer is warned by email, and three automatic
+    retries go out by default at D+1, D+4 and D+11. You set this schedule, and decide whether
+    the subscription is canceled after the last retry. See [Failed payments](/en/subscriptions/billing/failed-payments).
   </Step>
 </Steps>
 
@@ -83,10 +84,12 @@ all of its billing follows that mode. To simulate the passage of time in test mo
 
 So you do not find out in production:
 
-- **No price change** on an existing subscription. Only the **quantity** of a line can change
-  (`PUT /v1/subscriptions/{id}/quantity`). To change plan: cancel and recreate.
-- **No automatic cancellation** after the retries: an unpaid subscription stays `past_due`
-  until you settle it or cancel it.
+- **No immediate price change** on an existing subscription. A plan change
+  ([`change-plan`](/en/subscriptions/manage/change-plan)) only applies at the next renewal,
+  with no proration. The **quantity** of a line is changed separately
+  (`PUT /v1/subscriptions/{id}/quantity`).
+- **No automatic cancellation by default** after the retries: an unpaid subscription stays
+  `past_due` until you settle it or cancel it, unless you set `after_last_retry` to `cancel`.
 - **No automatic credit** on a mid-period quantity decrease.
-- **No automatic email** to the customer on a failed payment, a cancellation or a trial ending:
-  only invoices are emailed.
+- **No automatic email** to the customer on a cancellation or a trial ending. They receive
+  invoices and an email on every failed payment.

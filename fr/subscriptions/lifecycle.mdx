@@ -14,7 +14,7 @@ transition non listée ici est refusée en `422 E_INVALID_SUBSCRIPTION_TRANSITIO
 | `trialing` | En période d'essai. Aucune facture tant que l'essai court. | Non |
 | `active` | En règle. Chaque échéance produit une facture et une demande de paiement. | Oui |
 | `unpaid` | Le **premier** paiement n'a pas abouti. C'est l'état **initial** d'un abonnement sans essai dont la demande de paiement a été refusée ou n'a pas reçu de réponse. | En attente du premier règlement |
-| `past_due` | Un **renouvellement** a échoué. Les relances automatiques sont en cours ou épuisées. | Relances |
+| `past_due` | Un **renouvellement** a échoué. Les relances automatiques sont en cours ou épuisées ; selon votre réglage, l'abonnement est ensuite résilié. | Relances |
 | `paused` | Suspendu par vous. Aucune facture. | Non |
 | `canceled` | Terminé. **Définitif.** | Non |
 
@@ -79,7 +79,7 @@ savoir jusqu'où le client a réellement payé, lisez ses factures `paid`
 | Fin d'essai → `active` | Cron **horaire** | Dans l'heure qui suit `trialEnd`. La première demande de paiement part au **11 h suivant** (Brazzaville). |
 | Renouvellement | Cron **quotidien, 11 h Brazzaville** | Sur tout abonnement `active` dont `currentPeriodEnd` est passé. |
 | Annulation programmée → `canceled` | Cron **quotidien, 3 h UTC** | Sur tout abonnement dont `cancelAt` est passé, quel que soit son statut. |
-| Relances d'un impayé | Événements différés | J+1, J+3, J+7 après l'échec. |
+| Relances d'un impayé | Événements différés | Par défaut 1, 3 puis 7 jours, chacun après l'échec précédent (J+1, J+4, J+11). Réglable : [Paiements échoués](/fr/subscriptions/billing/failed-payments). |
 
 Le détail de chaque étape : [Cycle de facturation](/fr/subscriptions/billing/cycle),
 [Essais](/fr/subscriptions/create/trials), [Annuler](/fr/subscriptions/manage/cancel).

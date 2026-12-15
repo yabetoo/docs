@@ -23,6 +23,11 @@ Les routes d'abonnement n'ont pas une forme d'erreur unique. Lisez le **statut**
 | `E_SUBSCRIPTION_ALREADY_CANCELLED` | 400 | `cancel` sur un abonnement déjà `canceled`. | Non. |
 | `E_INVALID_SUBSCRIPTION_TRANSITION` | 422 | La machine à états refuse (`pause` hors `active`, `resume` hors `paused`, …). Le corps porte `fromState` et `toState`. | Relisez le [cycle de vie](/fr/subscriptions/lifecycle). |
 | `E_SUBSCRIPTION_CONCURRENCY` | 409 | Deux modifications simultanées du même abonnement. | Relisez, puis réessayez. |
+| `E_PLAN_CHANGE_NOT_ALLOWED` | 409 | `change-plan` refusé. `meta.reason` : `subscription_status`, `cancellation_scheduled`, `upcoming_invoice_issued` (avec `meta.availableAt`). | Selon le motif : voir [Changer de formule](/fr/subscriptions/manage/change-plan). |
+| `E_INCOMPATIBLE_PLAN` | 422 | Le nouveau prix ne convient pas à la ligne. `meta.reason` : `item_required`, `price_inactive`, `price_not_recurring`, `currency_mismatch`, `billing_interval_mismatch`, `platform_option`. | Oui : choisissez un autre prix. |
+| `E_SUBSCRIPTION_ITEM_NOT_FOUND` · `E_PRICE_NOT_FOUND` | 404 | `change-plan` avec un `itemId` étranger à l'abonnement, ou un prix inconnu. | Oui : corrigez l'identifiant. |
+| `E_DEFAULT_PAYMENT_METHOD_IN_USE` | 409 | Suppression du numéro par défaut d'un client qui a un abonnement non annulé. | Oui : [choisissez d'abord un autre numéro par défaut](/fr/subscriptions/customers). |
+| `E_PAYMENT_METHOD_NOT_MOBILE_MONEY` | 422 | Choix par défaut d'une méthode qui n'est pas `momo`. | Oui : choisissez un numéro Mobile Money. |
 | `E_INTERNAL_SERVER_ERROR` | 500 | Message générique. Sur `POST /v1/subscriptions` : des lignes de **devises différentes**. Sur `PUT /quantity` : statut autre que `active`/`trialing`, ou `itemId` étranger à l'abonnement. | Oui, mais le corps ne le dit pas : vérifiez ces deux cas d'abord. |
 | `E_UNAUTHORIZED` | 401 | Clé absente, invalide, ou du mauvais mode. | — |
 | `TEST_CLOCK_NOT_AVAILABLE` | 403 | Horloge de test avec une clé `sk_live_`. | Utilisez une clé de test. |

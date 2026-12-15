@@ -1,0 +1,118 @@
+---
+title: "Change plan"
+description: "Move a subscription to another price at the next renewal, or cancel that change."
+icon: "arrow-right-arrow-left"
+---
+
+A plan change replaces the price of a subscription line. It applies at the **next renewal**: no
+proration, no immediate charge. The quantity and the discount are kept.
+
+```bash
+POST /v1/subscriptions/{id}/change-plan
+```
+
+| Field | Required | Description |
+|---|---|---|
+| `priceId` | Yes | The new price (`price_…`). |
+| `itemId` | No | The line to change (`si_…`). Optional if the subscription has a single line, required otherwise. |
+
+```bash
+curl -X POST https://buy.api.yabetoopay.com/v1/subscriptions/sub_.../change-plan \
+  -H "Authorization: Bearer sk_test_..." \
+  -H "Content-Type: application/json" \
+  -d '{ "priceId": "price_pro", "itemId": "si_..." }'
+```
+
+```json 200
+{
+  "subscription": { "id": "sub_...", "status": "active", "...": "..." },
+  "item": {
+    "id": "si_...",
+    "priceId": "price_basic",
+    "pendingPriceId": "price_pro",
+    "quantity": 1
+  },
+  "effectiveAt": "2026-10-17T10:00:00.000Z"
+}
+```
+
+- `item.priceId` stays the **current** plan until the renewal.
+- `item.pendingPriceId` carries the scheduled plan, `null` if there is none.
+- `effectiveAt` is the end of the current period. For a subscription whose trial has just
+  ended and whose first paid period is not yet invoiced, it is the present instant: that first
+  invoice will be priced at the new plan. It is `null` when nothing is pending.
+
+Replaying the same request has no effect.
+
+## What the customer sees and what you read
+
+While the change is pending:
+
+- `GET /v1/subscriptions/{id}` returns `items[].pendingPriceId`, and
+  `statistics.nextPaymentAmount` already prices the next cycle at the new plan.
+- `GET /v1/subscriptions/{id}/upcoming-invoice` does the same.
+- The internal history (`events[]` of the detail) records `plan_change_scheduled`,
+  `plan_change_canceled` and `plan_changed`. No dedicated webhook is emitted.
+
+## Cancel a pending change
+
+Send back the line's **current price** (`item.priceId`): the scheduled change is removed,
+`pendingPriceId` becomes `null` again and so does `effectiveAt`.
+
+```bash
+curl -X POST https://buy.api.yabetoopay.com/v1/subscriptions/sub_.../change-plan \
+  -H "Authorization: Bearer sk_test_..." \
+  -H "Content-Type: application/json" \
+  -d '{ "priceId": "price_basic", "itemId": "si_..." }'
+```
+
+```json 200
+{
+  "subscription": { "id": "sub_...", "status": "active", "...": "..." },
+  "item": { "id": "si_...", "priceId": "price_basic", "pendingPriceId": null, "quantity": 1 },
+  "effectiveAt": null
+}
+```
+
+## When it is possible
+
+The subscription must be `active` or `trialing`, with no scheduled cancellation. The next
+cycle's invoice goes out **3 days before the due date**: from then on the price is frozen, and
+both scheduling and canceling a change are refused until the renewal.
+
+The new price must belong to your account, be active and recurring, with the **same currency**
+and the **same billing interval** as the current price. Yabetoo options do not change plan.
+
+## Errors
+
+`errors[]` body, with `meta.reason` when it specifies the refusal. See
+[Errors](/en/subscriptions/errors).
+
+| Status | Code | `meta.reason` | Cause |
+|---|---|---|---|
+| `404` | `E_SUBSCRIPTION_NOT_FOUND` | — | Unknown, from another account or another mode. |
+| `404` | `E_SUBSCRIPTION_ITEM_NOT_FOUND` | — | `itemId` not part of the subscription. |
+| `404` | `E_PRICE_NOT_FOUND` | — | Unknown price, from another account, or deleted product. |
+| `409` | `E_PLAN_CHANGE_NOT_ALLOWED` | `subscription_status` | Neither `active` nor `trialing`. |
+| `409` | `E_PLAN_CHANGE_NOT_ALLOWED` | `cancellation_scheduled` | A cancellation is scheduled. |
+| `409` | `E_PLAN_CHANGE_NOT_ALLOWED` | `upcoming_invoice_issued` | The next cycle's invoice is issued. `meta.availableAt` gives the date from which to retry (the renewal). |
+| `422` | `E_INCOMPATIBLE_PLAN` | `item_required` | Several lines and no `itemId`. |
+| `422` | `E_INCOMPATIBLE_PLAN` | `price_inactive` | Inactive price or archived product. |
+| `422` | `E_INCOMPATIBLE_PLAN` | `price_not_recurring` | The price is not recurring. |
+| `422` | `E_INCOMPATIBLE_PLAN` | `currency_mismatch` | Currency differs from the current price. |
+| `422` | `E_INCOMPATIBLE_PLAN` | `billing_interval_mismatch` | Billing interval differs. |
+| `422` | `E_INCOMPATIBLE_PLAN` | `platform_option` | Yabetoo option. |
+| `422` | `E_VALIDATION_ERROR` | — | `priceId` missing; `field` names the field. |
+
+```json 409
+{
+  "errors": [
+    {
+      "message": "The invoice for the next period has already been issued",
+      "code": "E_PLAN_CHANGE_NOT_ALLOWED",
+      "status": 409,
+      "meta": { "reason": "upcoming_invoice_issued", "availableAt": "2026-10-17T10:00:00.000Z" }
+    }
+  ]
+}
+```

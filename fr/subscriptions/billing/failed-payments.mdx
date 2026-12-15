@@ -1,6 +1,6 @@
 ---
 title: "Paiements échoués"
-description: "Ce que fait Yabetoo quand un renouvellement n'est pas payé — et ce qu'il ne fait pas."
+description: "Ce que fait Yabetoo quand un renouvellement n'est pas payé, et comment régler les relances."
 icon: "triangle-exclamation"
 ---
 
@@ -15,44 +15,117 @@ délai, n'a pas le solde, ou n'a plus de méthode de paiement par défaut. Voici
     `payment.failed` et `subscription.past_due`. La facture reste `open` avec
     `lastPaymentError` renseigné.
   </Step>
+  <Step title="Le client est prévenu par e-mail">
+    Un e-mail part au client à **chaque** échec, le premier comme ceux des relances, tant que la
+    facture est encore ouverte. Il donne la date de la prochaine demande, ou dit qu'aucune
+    nouvelle demande ne sera envoyée automatiquement.
+  </Step>
   <Step title="Les relances sont programmées">
-    Trois tentatives automatiques, sur la méthode de paiement **par défaut** du client, relue à
-    chaque fois :
+    Par défaut, trois tentatives automatiques, sur la méthode de paiement **par défaut** du
+    client, relue à chaque fois. Chaque délai se compte **depuis l'échec précédent**, pas depuis
+    le jour de l'échéance : les délais s'additionnent.
 
-    | Tentative | Quand |
-    |---|---|
-    | 1 | J+1 |
-    | 2 | J+3 |
-    | 3 | J+7 |
+    | Tentative | Délai | Date (échéance = J) |
+    |---|---|---|
+    | 1 | 1 jour après l'échec | J+1 |
+    | 2 | 3 jours après l'échec de la tentative 1 | J+4 |
+    | 3 | 7 jours après l'échec de la tentative 2 | J+11 |
 
     Chaque relance est une nouvelle **demande** sur le téléphone du client. `attemptCount` et
-    `nextAttemptAt` sur la facture suivent le calendrier.
+    `nextAttemptAt` sur la facture suivent le calendrier. Vous pouvez remplacer ces délais : voir
+    « Régler les relances » plus bas.
   </Step>
   <Step title="Un succès régularise">
     La facture passe `paid`, l'abonnement repasse `active` et vous recevez
     **`subscription.activated`** — c'est le seul chemin qui émet cet événement, avec
     [`retry-payment`](/fr/subscriptions/manage/retry-payment).
   </Step>
-  <Step title="Après la troisième, rien">
-    L'abonnement **reste `past_due`**, indéfiniment. Aucune annulation automatique, aucun
-    passage en `unpaid` ou `uncollectible`. C'est à vous de décider : relancer à la demande,
-    [annuler](/fr/subscriptions/manage/cancel), ou attendre.
+  <Step title="Après la dernière relance, selon votre réglage">
+    Si la dernière relance échoue aussi, le réglage **`after_last_retry`** décide :
+
+    - `past_due` (défaut) : l'abonnement **reste `past_due`**, sans limite de durée. À vous de
+      décider : relancer à la demande, [annuler](/fr/subscriptions/manage/cancel), ou attendre.
+    - `cancel` : l'abonnement est **résilié** (`canceled`). Vous recevez `subscription.canceled`
+      avec `reason: "payment_failed"`.
+
+    Dans les deux cas, la facture reste `open` : elle est toujours due et visible.
   </Step>
 </Steps>
 
-<Warning>
-**Aucun e-mail n'est envoyé au client sur un échec de paiement**, ni à la première tentative ni
-aux suivantes. Le seul e-mail qu'il a reçu est celui de la facture, trois jours avant
-l'échéance, avec son lien de paiement. Si vous voulez prévenir le client, faites-le depuis vos
-webhooks (`payment.failed`, `subscription.past_due`).
-</Warning>
+## Régler les relances
+
+Le calendrier et l'issue de la dernière relance se règlent par compte.
+
+<Info>
+Le réglage est **propre au mode** de la clé : une clé `sk_test_` règle le mode test, une clé
+`sk_live_` le mode live. Un compte qui n'a rien réglé suit les valeurs par défaut.
+</Info>
+
+```bash
+curl https://buy.api.yabetoopay.com/v1/billing/settings \
+  -H "Authorization: Bearer sk_test_..."
+```
+
+```json 200
+{
+  "retry_delays_days": [1, 3, 7],
+  "source": "default",
+  "after_last_retry": "past_due"
+}
+```
+
+| Champ | Description |
+|---|---|
+| `retry_delays_days` | Le délai de chaque relance, en jours, compté depuis l'échec précédent. |
+| `source` | `default` si vous n'avez rien réglé, `merchant` si ces délais sont les vôtres. Ne qualifie que les délais. |
+| `after_last_retry` | `past_due` ou `cancel` : ce que devient l'abonnement quand la dernière relance échoue. |
+
+`PUT /v1/billing/settings` modifie le réglage :
+
+| Champ | Obligatoire | Description |
+|---|---|---|
+| `retry_delays_days` | Non | De 1 à 5 entiers, chacun de 1 à 30 jours. `null` revient aux valeurs par défaut. |
+| `after_last_retry` | Non | `past_due` (défaut) ou `cancel`. |
+
+Envoyez au moins un des deux champs. Un champ absent **reste inchangé**.
+
+```bash
+curl -X PUT https://buy.api.yabetoopay.com/v1/billing/settings \
+  -H "Authorization: Bearer sk_test_..." \
+  -H "Content-Type: application/json" \
+  -d '{ "retry_delays_days": [1, 2, 5], "after_last_retry": "cancel" }'
+```
+
+```json 200
+{
+  "retry_delays_days": [1, 2, 5],
+  "source": "merchant",
+  "after_last_retry": "cancel"
+}
+```
+
+Ici, les relances partent à J+1, J+3 et J+8 (1 jour, puis 2 jours après la première, puis 5
+jours après la deuxième). Si la troisième échoue, l'abonnement est résilié.
+
+Ce que le réglage change :
+
+- Votre calendrier remplace les délais **et** le nombre de relances (autant que de valeurs dans
+  la liste), y compris pour les erreurs que Yabetoo relance d'ordinaire plus vite.
+- Une erreur classée **permanente** par l'opérateur n'est jamais relancée. `after_last_retry`
+  s'applique alors dès le premier échec.
+- `cancel` ne résilie pas un abonnement dont la facture a été réglée entre-temps.
+- Le réglage est lu **au moment de l'échec**. Il ne touche pas un abonnement dont les relances
+  sont déjà épuisées.
+
+Un `PUT` au corps vide, avec une clé inconnue, une liste vide ou de plus de 5 valeurs, un délai
+hors de 1 à 30 jours, un décimal ou une chaîne, rend **422** et n'écrit rien. Une clé inconnue
+porte le code `E_FIELD_NOT_IMPLEMENTED`.
 
 ## Cas particuliers
 
 | Situation | Comportement |
 |---|---|
-| Aucune méthode de paiement par défaut | `past_due` immédiat, **une seule** relance à J+1 (qui échouera de la même façon), puis rien. Ajoutez une méthode au client ([Clients](/fr/subscriptions/customers)) puis `retry-payment`. |
-| Erreur classée **permanente** par l'opérateur | Aucune relance automatique. `past_due` tout de suite, à vous de jouer. |
+| Erreur classée **permanente** par l'opérateur | Aucune relance automatique. `past_due` tout de suite ; `after_last_retry` s'applique dès ce premier échec. |
 | Le client paie la facture par le **lien** pendant les relances | La facture passe `paid`, mais la relance suivante tourne quand même et la trouve payée : elle s'arrête sans rien demander. |
 | Échec de la **première** facture après un essai (`subscription_create`) | Pas de `past_due`, pas de relances : l'abonnement reste `active` avec une facture `open`. Voir [Essais](/fr/subscriptions/create/trials). |
 | Échec du premier paiement à la création par l'API | L'abonnement est `unpaid`, pas `past_due`. Pas de relances automatiques : seul `retry-payment` le règle. |
@@ -60,12 +133,19 @@ webhooks (`payment.failed`, `subscription.past_due`).
 <Note>
 Un `past_due` prolongé laisse le client avec ses **droits** : rien dans Yabetoo ne les coupe.
 Si votre produit doit restreindre l'accès d'un client impayé, faites-le sur réception de
-`subscription.past_due`, et rendez-le sur `subscription.activated`.
+`subscription.past_due`, et rendez-le sur `subscription.activated`. Avec `cancel`, coupez-les à
+la réception de `subscription.canceled`.
 </Note>
 
 ## Lire l'état d'un impayé
 
-- `GET /v1/subscriptions/{id}` : `status: "past_due"`, `currentPeriodEnd` déjà avancé.
+- `GET /v1/subscriptions/{id}` : `status: "past_due"`, `currentPeriodEnd` déjà avancé. Après une
+  résiliation faute de paiement : `status: "canceled"` et `cancelReason: "payment_failed"`.
 - `GET /v1/subscriptions/{id}/invoices` : la facture `open` du cycle, avec `attemptCount`,
   `nextAttemptAt`, `lastPaymentError`.
 - `GET /v1/invoices?subscription_id=sub_...&status=open` : la même chose, paginée.
+
+## Tester le calendrier
+
+Une [horloge de test](/fr/subscriptions/testing) rejoue la relance due quand vous avancez le
+temps.

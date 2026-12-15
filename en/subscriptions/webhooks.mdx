@@ -33,8 +33,8 @@ snake_case (`created_at`). Do not assume a single convention.
 | `subscription.updated` | A renewal is **paid** (on day D, through the payment request). Not on a quantity change. | `subscriptionId`, `customerId`, `status`, `currentPeriodStart`, `currentPeriodEnd`, `nextBillingDate`, `updatedAt` |
 | `subscription.past_due` | A renewal failed | `subscriptionId`, `customerId`, `status: "past_due"`, `previousStatus`, `reason`, `updatedAt` |
 | `subscription.paused` / `subscription.resumed` | `POST /pause`, `POST /resume` | `subscriptionId`, `customerId`, `status`, `previousStatus`, `pausedAt` / `resumedAt` |
-| `subscription.canceled` | **Twice** on a scheduled cancellation: at the request (current `status`) then at the due date (`status: "canceled"`, `previousStatus`, `completedAt`). Once on an immediate cancellation. | `subscriptionId`, `customerId`, `status`, `reason`, `canceledAt`; `effectiveDate` at the request, `previousStatus` and `completedAt` at the due date |
-| `subscription.trial_ending` | At the **creation** of a trialing subscription through the API (not the hosted page). Not a D-3 reminder. | `subscriptionId`, `customerId`, `status: "trialing"`, `trialStart`, `trialEnd`, `trialEndDate` |
+| `subscription.canceled` | **Twice** on a scheduled cancellation: at the request (current `status`) then at the due date (`status: "canceled"`, `previousStatus`, `completedAt`). Once on an immediate cancellation, and once on a cancellation for non-payment (`reason: "payment_failed"`, see [Failed payments](/en/subscriptions/billing/failed-payments)). | `subscriptionId`, `customerId`, `status`, `reason`, `canceledAt`; `effectiveDate` at the request, `previousStatus` and `completedAt` at the due date |
+| `subscription.trial_ending` | **Once**, three days before `trialEnd`, whether the subscription came from the API or the hosted page. A trial shorter than three days emits it as soon as the hourly cron runs. Not emitted if a cancellation is scheduled at or before the end of the trial. | `subscriptionId`, `customerId`, `merchantAccountId`, `status: "trialing"`, `trialStart`, `trialEnd`, `trialEndDate` |
 
 <Warning>
 **Read `data.status`, never the event name alone.** `subscription.canceled` with
@@ -77,4 +77,6 @@ So you do not wait for an event that will not come:
 | Renewal, day D, approved | `invoice.paid`, `payment.completed`, `subscription.updated` |
 | Renewal, day D, declined | `payment.failed`, `subscription.past_due` |
 | D+1 retry succeeds | `invoice.paid`, `payment.completed`, `subscription.activated` |
+| Last retry fails, `after_last_retry: "cancel"` | `payment.failed`, `subscription.canceled` (`canceled`, `reason: "payment_failed"`) |
+| Trial: three days before its end | `subscription.trial_ending` |
 | The customer cancels at period end | `subscription.canceled` (`active`) … then, at the due date, `subscription.canceled` (`canceled`) |
