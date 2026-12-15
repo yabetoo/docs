@@ -75,9 +75,25 @@ réelle et attend une réponse du numéro de test.
   </Step>
 </Steps>
 
-`triggeredEvents` nomme ce que l'avance a réveillé — `subscription/trial.ended`,
-`subscription/billing.due`, une annulation programmée — sans en garantir l'issue : un
-`billing.due` peut aboutir à un `past_due` si le numéro de test refuse.
+`triggeredEvents` nomme ce que l'avance a réveillé — `subscription/trial.ending`,
+`subscription/trial.ended`, `subscription/billing.due`, `invoice/payment.retry`, une annulation
+programmée — sans en garantir l'issue : un `billing.due` peut aboutir à un `past_due` si le
+numéro de test refuse.
+
+## Rejouer une relance
+
+Quand un renouvellement échoue sous une horloge, la relance est programmée à la date de
+l'horloge plus le délai du [calendrier](/fr/subscriptions/billing/failed-payments) (1 jour par
+défaut). Aucun minuteur réel ne la fait partir : c'est **l'avance** de l'horloge qui rejoue la
+relance dont la date est franchie, et elle apparaît dans `triggeredEvents` sous
+`invoice/payment.retry`.
+
+Une avance rejoue **une relance** par facture. Si elle échoue, la suivante est programmée à
+partir de la nouvelle date de l'horloge : avancez encore pour la rejouer. Avec trois relances, il
+faut donc trois avances successives, chacune d'au moins le délai suivant.
+
+La dernière relance échouée applique le réglage `after_last_retry` : l'abonnement reste
+`past_due` ou passe `canceled`.
 
 ## En un appel : `simulate`
 

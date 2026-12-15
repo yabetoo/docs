@@ -80,7 +80,9 @@ POST /v1/test-helpers/test-clocks/{id}/advance
 
 Rejoue, pour chaque abonnement rattaché, tout ce que le temps réel aurait déclenché entre les
 deux instants : fin d'essai, rappel J-3 (facture émise et envoyée), échéance (`billing.due`,
-qui facture et **demande le paiement**), annulation programmée.
+qui facture et **demande le paiement**), annulation programmée, préavis de fin d'essai
+(`subscription.trial_ending`) et **relance d'impayé** due (`invoice/payment.retry`, une relance
+par avance — voir [Tester](/fr/subscriptions/testing)).
 
 ```json 200
 {

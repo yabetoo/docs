@@ -55,8 +55,42 @@ Rules:
   becomes the default if `setAsDefault` is true.
 - `setAsDefault` defaults to `false` on this route. When a subscription is created, the
   provided method **always** becomes the default.
-- Deleting the default method leaves the customer **without** a default: the next renewal
-  fails immediately (`past_due`). Add the new one before removing the old one.
+- Deleting the default number is **refused** as long as one of the customer's subscriptions is
+  not canceled: `409 E_DEFAULT_PAYMENT_METHOD_IN_USE`. First choose another default number
+  (below), then delete the old one.
+
+## Choosing the default number
+
+```bash
+PUT /v1/customers/{id}/payment-methods/{pmId}/default
+```
+
+No body. The chosen number becomes the one that receives the payment request at every renewal
+and every retry. The previous default number no longer is.
+
+```bash
+curl -X PUT https://buy.api.yabetoopay.com/v1/customers/cus_.../payment-methods/pm_.../default \
+  -H "Authorization: Bearer sk_test_..."
+```
+
+```json 200
+{
+  "id": "pm_...",
+  "customerId": "cus_...",
+  "type": "momo",
+  "data": { "type": "momo", "momo": { "country": "cg", "msisdn": "242061234567", "operator_name": "mtn" } },
+  "isDefault": true
+}
+```
+
+A customer has no mode: this choice applies to their test subscriptions and their live ones.
+
+| Status | Code | Cause |
+|---|---|---|
+| `404` | `E_CUSTOMER_NOT_FOUND` | Unknown customer, or from another account. |
+| `404` | `E_PAYMENT_METHOD_NOT_FOUND` | Unknown method, or attached to another customer. |
+| `422` | `E_PAYMENT_METHOD_NOT_MOBILE_MONEY` | The method is not of type `momo`: only a Mobile Money number can be charged. |
+| `409` | `E_DEFAULT_PAYMENT_METHOD_IN_USE` | On `DELETE`: the default number pays a subscription that is not canceled. |
 
 <Warning>
 **Changing a customer's number is this route** — not `retry-payment`. A `paymentMethodData`

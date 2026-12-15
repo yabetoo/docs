@@ -1,0 +1,120 @@
+---
+title: "Changer de formule"
+description: "Passer un abonnement sur un autre prix au prochain renouvellement, ou annuler ce changement."
+icon: "arrow-right-arrow-left"
+---
+
+Un changement de formule remplace le prix d'une ligne d'abonnement. Il s'applique au **prochain
+renouvellement** : pas de prorata, pas de débit immédiat. La quantité et la remise sont
+conservées.
+
+```bash
+POST /v1/subscriptions/{id}/change-plan
+```
+
+| Champ | Obligatoire | Description |
+|---|---|---|
+| `priceId` | Oui | Le nouveau prix (`price_…`). |
+| `itemId` | Non | La ligne à changer (`si_…`). Facultatif si l'abonnement n'a qu'une ligne, obligatoire sinon. |
+
+```bash
+curl -X POST https://buy.api.yabetoopay.com/v1/subscriptions/sub_.../change-plan \
+  -H "Authorization: Bearer sk_test_..." \
+  -H "Content-Type: application/json" \
+  -d '{ "priceId": "price_pro", "itemId": "si_..." }'
+```
+
+```json 200
+{
+  "subscription": { "id": "sub_...", "status": "active", "...": "..." },
+  "item": {
+    "id": "si_...",
+    "priceId": "price_basic",
+    "pendingPriceId": "price_pro",
+    "quantity": 1
+  },
+  "effectiveAt": "2026-10-17T10:00:00.000Z"
+}
+```
+
+- `item.priceId` reste la formule **en cours** jusqu'au renouvellement.
+- `item.pendingPriceId` porte la formule programmée, `null` s'il n'y en a pas.
+- `effectiveAt` est la fin de la période courante. Pour un abonnement dont l'essai vient de se
+  terminer et dont la première période payante n'est pas encore facturée, c'est l'instant
+  présent : cette première facture sera chiffrée à la nouvelle formule. Il vaut `null` quand
+  rien n'est en attente.
+
+Rejouer la même demande est sans effet.
+
+## Ce que voit le client et ce que vous lisez
+
+Tant que le changement est en attente :
+
+- `GET /v1/subscriptions/{id}` rend `items[].pendingPriceId`, et `statistics.nextPaymentAmount`
+  chiffre déjà le prochain cycle à la nouvelle formule.
+- `GET /v1/subscriptions/{id}/upcoming-invoice` fait de même.
+- L'historique interne (`events[]` du détail) consigne `plan_change_scheduled`,
+  `plan_change_canceled` et `plan_changed`. Aucun webhook dédié n'est émis.
+
+## Annuler un changement en attente
+
+Renvoyez le **prix courant** de la ligne (`item.priceId`) : le changement programmé est retiré,
+`pendingPriceId` redevient `null` et `effectiveAt` aussi.
+
+```bash
+curl -X POST https://buy.api.yabetoopay.com/v1/subscriptions/sub_.../change-plan \
+  -H "Authorization: Bearer sk_test_..." \
+  -H "Content-Type: application/json" \
+  -d '{ "priceId": "price_basic", "itemId": "si_..." }'
+```
+
+```json 200
+{
+  "subscription": { "id": "sub_...", "status": "active", "...": "..." },
+  "item": { "id": "si_...", "priceId": "price_basic", "pendingPriceId": null, "quantity": 1 },
+  "effectiveAt": null
+}
+```
+
+## Quand c'est possible
+
+L'abonnement doit être `active` ou `trialing`, sans annulation programmée. La facture du cycle
+suivant part **3 jours avant l'échéance** : à partir de là, le prix est figé et programmer comme
+annuler un changement est refusé jusqu'au renouvellement.
+
+Le nouveau prix doit appartenir à votre compte, être actif et récurrent, avec la **même devise**
+et le **même intervalle de facturation** que le prix courant. Les options Yabetoo ne changent
+pas de formule.
+
+## Erreurs
+
+Corps `errors[]`, avec `meta.reason` quand il précise le refus. Voir [Erreurs](/fr/subscriptions/errors).
+
+| Statut | Code | `meta.reason` | Cause |
+|---|---|---|---|
+| `404` | `E_SUBSCRIPTION_NOT_FOUND` | — | Inconnu, d'un autre compte ou d'un autre mode. |
+| `404` | `E_SUBSCRIPTION_ITEM_NOT_FOUND` | — | `itemId` étranger à l'abonnement. |
+| `404` | `E_PRICE_NOT_FOUND` | — | Prix inconnu, d'un autre compte, ou produit supprimé. |
+| `409` | `E_PLAN_CHANGE_NOT_ALLOWED` | `subscription_status` | Ni `active` ni `trialing`. |
+| `409` | `E_PLAN_CHANGE_NOT_ALLOWED` | `cancellation_scheduled` | Une annulation est programmée. |
+| `409` | `E_PLAN_CHANGE_NOT_ALLOWED` | `upcoming_invoice_issued` | La facture du cycle suivant est émise. `meta.availableAt` donne la date à partir de laquelle réessayer (le renouvellement). |
+| `422` | `E_INCOMPATIBLE_PLAN` | `item_required` | Plusieurs lignes et pas d'`itemId`. |
+| `422` | `E_INCOMPATIBLE_PLAN` | `price_inactive` | Prix inactif ou produit archivé. |
+| `422` | `E_INCOMPATIBLE_PLAN` | `price_not_recurring` | Le prix n'est pas récurrent. |
+| `422` | `E_INCOMPATIBLE_PLAN` | `currency_mismatch` | Devise différente du prix courant. |
+| `422` | `E_INCOMPATIBLE_PLAN` | `billing_interval_mismatch` | Intervalle de facturation différent. |
+| `422` | `E_INCOMPATIBLE_PLAN` | `platform_option` | Option Yabetoo. |
+| `422` | `E_VALIDATION_ERROR` | — | `priceId` manquant ; `field` nomme le champ. |
+
+```json 409
+{
+  "errors": [
+    {
+      "message": "The invoice for the next period has already been issued",
+      "code": "E_PLAN_CHANGE_NOT_ALLOWED",
+      "status": 409,
+      "meta": { "reason": "upcoming_invoice_issued", "availableAt": "2026-10-17T10:00:00.000Z" }
+    }
+  ]
+}
+```

@@ -1,6 +1,6 @@
 ---
 title: "Subscriptions"
-description: "The subscription object and its ten endpoints."
+description: "The subscription object and its eleven endpoints."
 ---
 
 Integration guide: [Subscriptions](/en/subscriptions/overview).
@@ -43,7 +43,8 @@ Serialized in **camelCase**, with no `object` field.
   One entry per line.
   <Expandable title="properties">
     <ResponseField name="id" type="string">`si_…`</ResponseField>
-    <ResponseField name="priceId" type="string">`price_…`</ResponseField>
+    <ResponseField name="priceId" type="string">`price_…`, the plan in effect.</ResponseField>
+    <ResponseField name="pendingPriceId" type="string | null">The plan scheduled for the next renewal, `null` if none. See [Change plan](/en/subscriptions/manage/change-plan).</ResponseField>
     <ResponseField name="quantity" type="number"></ResponseField>
     <ResponseField name="price" type="object">The price, with `amount`, `currency`, `billingInterval`, `billingIntervalCount`, `trialPeriodDays`, and its `product`.</ResponseField>
   </Expandable>
@@ -52,7 +53,8 @@ Serialized in **camelCase**, with no `object` field.
 
 On `GET /v1/subscriptions/{id}` the following are added: `customer` (with `defaultPaymentMethod`),
 `invoices[]` (with their order), `events[]` (the internal history: `created`, `paused`, `resumed`,
-`quantity_updated`, …) and `statistics`:
+`quantity_updated`, `plan_change_scheduled`, `plan_change_canceled`, `plan_changed`, …) and
+`statistics`:
 
 <ResponseField name="statistics" type="object">
   <Expandable title="properties">
@@ -187,14 +189,41 @@ PUT /v1/subscriptions/{id}/quantity
 {
   "subscription": { "...": "..." },
   "prorationAmount": 3333,
-  "prorationInvoice": { "id": "inv_...", "status": "open", "billingReason": "proration" },
   "message": "Quantity updated. Proration charge of 3333 will be applied."
 }
 ```
 
-`prorationAmount` and `prorationInvoice` are absent outside a proration. The proration invoice
-is **not** charged automatically; a decrease credits nothing. Details:
+`prorationAmount` is absent outside a proration. The proration is added to the next renewal
+invoice; a decrease credits nothing. Details:
 [Change the quantity](/en/subscriptions/manage/quantity).
+
+---
+
+## Change plan
+
+```bash
+POST /v1/subscriptions/{id}/change-plan
+```
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| `priceId` | `string` | Yes | The new price. Sending the line's current price cancels a pending change. |
+| `itemId` | `string` | No | `si_…`. Optional with a single line. |
+
+### Returns
+
+```json 200
+{
+  "subscription": { "...": "..." },
+  "item": { "id": "si_...", "priceId": "price_basic", "pendingPriceId": "price_pro", "quantity": 1 },
+  "effectiveAt": "2026-10-17T10:00:00.000Z"
+}
+```
+
+Applies at the next renewal: no proration, no immediate charge. `effectiveAt` is `null` when
+nothing is pending. Refusals: `404` (`E_SUBSCRIPTION_NOT_FOUND`, `E_SUBSCRIPTION_ITEM_NOT_FOUND`,
+`E_PRICE_NOT_FOUND`), `409` `E_PLAN_CHANGE_NOT_ALLOWED`, `422` `E_INCOMPATIBLE_PLAN`, all with
+`meta.reason`. Details: [Change plan](/en/subscriptions/manage/change-plan).
 
 ---
 
@@ -252,7 +281,7 @@ GET /v1/subscriptions/{id}/upcoming-invoice
 | `quantity` | `number` | 1 to 1,000. |
 
 Returns an `invoice` object with `status: "draft"`, never persisted: `billingReason`
-`subscription_cycle` (discount applied) or `proration` in simulation (`discountTotal: 0`).
+`subscription_cycle`, or `proration` when the simulation adds one. The discount is applied.
 Details: [Invoices](/en/subscriptions/billing/invoices#previewing-the-next-invoice).
 
 ---
@@ -264,9 +293,9 @@ See [Errors](/en/subscriptions/errors).
 | Status | Codes |
 |---|---|
 | `400` | `E_SUBSCRIPTION_ALREADY_CANCELLED`; `{ error }` from `retry-payment` |
-| `404` | `E_SUBSCRIPTION_NOT_FOUND` — unknown or another account's, same body |
-| `409` | `E_SUBSCRIPTION_CONCURRENCY` |
-| `422` | `E_VALIDATION_ERROR`, `E_INVALID_SUBSCRIPTION_TRANSITION` |
+| `404` | `E_SUBSCRIPTION_NOT_FOUND` — unknown or another account's, same body; `E_SUBSCRIPTION_ITEM_NOT_FOUND`, `E_PRICE_NOT_FOUND` on `change-plan` |
+| `409` | `E_SUBSCRIPTION_CONCURRENCY`; `E_PLAN_CHANGE_NOT_ALLOWED` on `change-plan` |
+| `422` | `E_VALIDATION_ERROR`, `E_INVALID_SUBSCRIPTION_TRANSITION`; `E_INCOMPATIBLE_PLAN` on `change-plan` |
 | `500` | `E_INTERNAL_SERVER_ERROR` — mixed currencies at creation; invalid status or `itemId` on `quantity` |
 
 ## Related events

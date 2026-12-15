@@ -143,26 +143,8 @@ Session session = yabetoo.sessions().retrieve("cs_123456789");
 
 ### Verify a Webhook Signature
 
-```java
-String payload = "..."; // Webhook request body
-String signature = request.getHeader("X-Yabetoo-Webhook-Signature");
-String secret = "whsec_..."; // Your webhook secret key
-
-try {
-    Event event = Webhook.constructEvent(payload, signature, secret);
-    // Handle the event based on its type
-    switch (event.getType()) {
-        case "payment_intent.succeeded":
-            PaymentIntent payment = (PaymentIntent) event.getData();
-            handleSuccessfulPayment(payment);
-            break;
-        // Handle other event types...
-    }
-} catch (YabetooException e) {
-    // Handle invalid signature error
-    System.err.println("Invalid webhook signature");
-}
-```
+The Java SDK does not verify signatures. Use the Java function shown in
+[Verify Webhook Signatures](/en/development#verify-webhook-signatures).
 
 ## Advanced Configuration
 

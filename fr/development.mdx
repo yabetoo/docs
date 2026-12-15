@@ -116,16 +116,16 @@ Pour recevoir les webhooks en local, utilisez un outil de tunnel comme ngrok :
 
 ## Vérifier la signature des webhooks
 
-Toujours vérifier la signature des webhooks pour vous assurer qu'ils proviennent de Yabetoo :
+Toujours vérifier la signature des webhooks pour vous assurer qu'ils proviennent de Yabetoo. `payload` est le corps brut de la requête, `timestamp` la valeur de l'en-tête `X-Yabetoo-Webhook-Timestamp` :
 
 <CodeGroup>
 ```javascript JavaScript
 import crypto from 'crypto';
 
-function verifyWebhookSignature(payload, signature, secret) {
+function verifyWebhookSignature(payload, signature, timestamp, secret) {
   const expectedSignature = crypto
     .createHmac('sha256', secret)
-    .update(payload)
+    .update(`${timestamp}.${payload}`)
     .digest('hex');
 
   return crypto.timingSafeEqual(
@@ -139,10 +139,10 @@ function verifyWebhookSignature(payload, signature, secret) {
 import hmac
 import hashlib
 
-def verify_webhook_signature(payload: str, signature: str, secret: str) -> bool:
+def verify_webhook_signature(payload: str, signature: str, timestamp: str, secret: str) -> bool:
     expected_signature = hmac.new(
         secret.encode(),
-        payload.encode(),
+        f"{timestamp}.{payload}".encode(),
         hashlib.sha256
     ).hexdigest()
 
@@ -152,14 +152,15 @@ def verify_webhook_signature(payload: str, signature: str, secret: str) -> bool:
 ```java Java
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
+import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 
-public boolean verifyWebhookSignature(String payload, String signature, String secret) {
+public boolean verifyWebhookSignature(String payload, String signature, String timestamp, String secret) {
     try {
         Mac mac = Mac.getInstance("HmacSHA256");
         SecretKeySpec secretKeySpec = new SecretKeySpec(secret.getBytes(), "HmacSHA256");
         mac.init(secretKeySpec);
-        byte[] hash = mac.doFinal(payload.getBytes());
+        byte[] hash = mac.doFinal((timestamp + "." + payload).getBytes(StandardCharsets.UTF_8));
         String expectedSignature = bytesToHex(hash);
         return MessageDigest.isEqual(
             signature.getBytes(),
