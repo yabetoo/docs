@@ -33,8 +33,8 @@ en snake_case (`created_at`). Ne présumez pas d'une convention unique.
 | `subscription.updated` | Renouvellement **payé** (le jour J, par la demande de paiement). Pas sur un changement de quantité. | `subscriptionId`, `customerId`, `status`, `currentPeriodStart`, `currentPeriodEnd`, `nextBillingDate`, `updatedAt` |
 | `subscription.past_due` | Échec d'un renouvellement | `subscriptionId`, `customerId`, `status: "past_due"`, `previousStatus`, `reason`, `updatedAt` |
 | `subscription.paused` / `subscription.resumed` | `POST /pause`, `POST /resume` | `subscriptionId`, `customerId`, `status`, `previousStatus`, `pausedAt` / `resumedAt` |
-| `subscription.canceled` | **Deux fois** sur une annulation programmée : à la demande (`status` courant) puis à l'échéance (`status: "canceled"`, `previousStatus`, `completedAt`). Une fois sur une annulation immédiate. | `subscriptionId`, `customerId`, `status`, `reason`, `canceledAt` ; `effectiveDate` à la demande, `previousStatus` et `completedAt` à l'échéance |
-| `subscription.trial_ending` | À la **création** d'un abonnement en essai par l'API (pas par la page hébergée). Ce n'est pas un rappel J-3. | `subscriptionId`, `customerId`, `status: "trialing"`, `trialStart`, `trialEnd`, `trialEndDate` |
+| `subscription.canceled` | **Deux fois** sur une annulation programmée : à la demande (`status` courant) puis à l'échéance (`status: "canceled"`, `previousStatus`, `completedAt`). Une fois sur une annulation immédiate, et une fois sur une résiliation faute de paiement (`reason: "payment_failed"`, voir [Paiements échoués](/fr/subscriptions/billing/failed-payments)). | `subscriptionId`, `customerId`, `status`, `reason`, `canceledAt` ; `effectiveDate` à la demande, `previousStatus` et `completedAt` à l'échéance |
+| `subscription.trial_ending` | **Une seule fois**, trois jours avant `trialEnd`, que l'abonnement vienne de l'API ou de la page hébergée. Un essai de moins de trois jours l'émet dès que le cron horaire passe. Pas d'émission si une annulation est programmée au plus tard à la fin de l'essai. | `subscriptionId`, `customerId`, `merchantAccountId`, `status: "trialing"`, `trialStart`, `trialEnd`, `trialEndDate` |
 
 <Warning>
 **Lisez `data.status`, jamais le seul nom de l'événement.** `subscription.canceled` avec
@@ -77,4 +77,6 @@ Pour ne pas attendre un événement qui ne viendra pas :
 | Renouvellement, jour J, approuvé | `invoice.paid`, `payment.completed`, `subscription.updated` |
 | Renouvellement, jour J, refusé | `payment.failed`, `subscription.past_due` |
 | Relance J+1 réussie | `invoice.paid`, `payment.completed`, `subscription.activated` |
+| Dernière relance échouée, `after_last_retry: "cancel"` | `payment.failed`, `subscription.canceled` (`canceled`, `reason: "payment_failed"`) |
+| Essai : trois jours avant sa fin | `subscription.trial_ending` |
 | Le client résilie en fin de période | `subscription.canceled` (`active`) … puis, à l'échéance, `subscription.canceled` (`canceled`) |

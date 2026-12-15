@@ -26,8 +26,9 @@ si vous utilisez les deux portes.
 - La période courante **est** l'essai : `currentPeriodEnd = trialEnd`. Un essai de 14 jours sur
   un plan mensuel donne 14 jours, pas 14 + 30.
 - Aucune facture, aucune demande de paiement.
-- Vous recevez `subscription.trial_ending` **à la création** (porte API seulement — la page
-  hébergée ne l'émet pas). Ce n'est pas un rappel à J-3 : ne l'utilisez pas comme tel.
+- Vous recevez `subscription.trial_ending` **une seule fois, trois jours avant `trialEnd`**
+  (API ou page hébergée). Un essai de moins de trois jours l'émet dès que le cron horaire
+  passe. Il n'est pas émis si une annulation est programmée au plus tard à la fin de l'essai.
 - `pause` est refusé pendant l'essai. `cancel` est possible (voir ci-dessous).
 
 ## À la fin de l'essai

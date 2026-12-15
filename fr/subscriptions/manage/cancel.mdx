@@ -82,6 +82,13 @@ Ne coupez **jamais** un accès sur le seul nom de l'événement. Lisez `data.sta
 première émission retire au client des semaines qu'il a payées.
 </Warning>
 
+## Résiliation faute de paiement
+
+Si vous réglez `after_last_retry` sur `cancel`, un abonnement dont la dernière relance échoue
+est résilié sans que vous appeliez cette route : `status: "canceled"`,
+`cancelReason: "payment_failed"`, et un `subscription.canceled` avec `reason: "payment_failed"`.
+La facture impayée reste `open`. Voir [Paiements échoués](/fr/subscriptions/billing/failed-payments).
+
 ## Pendant un essai
 
 Préférez `cancelImmediately: true` : voir [Essais](/fr/subscriptions/create/trials).

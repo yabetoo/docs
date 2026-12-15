@@ -137,6 +137,7 @@
                   "fr/subscriptions/manage/cancel",
                   "fr/subscriptions/manage/pause",
                   "fr/subscriptions/manage/quantity",
+                  "fr/subscriptions/manage/change-plan",
                   "fr/subscriptions/manage/retry-payment"
                 ],
                 "icon": "sliders"
@@ -479,6 +480,7 @@
                   "en/subscriptions/manage/cancel",
                   "en/subscriptions/manage/pause",
                   "en/subscriptions/manage/quantity",
+                  "en/subscriptions/manage/change-plan",
                   "en/subscriptions/manage/retry-payment"
                 ],
                 "icon": "sliders"

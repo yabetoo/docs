@@ -23,6 +23,11 @@ The subscription routes do not have a single error shape. Read the **status**, t
 | `E_SUBSCRIPTION_ALREADY_CANCELLED` | 400 | `cancel` on an already `canceled` subscription. | No. |
 | `E_INVALID_SUBSCRIPTION_TRANSITION` | 422 | The state machine refuses (`pause` outside `active`, `resume` outside `paused`, …). The body carries `fromState` and `toState`. | Re-read the [lifecycle](/en/subscriptions/lifecycle). |
 | `E_SUBSCRIPTION_CONCURRENCY` | 409 | Two simultaneous modifications of the same subscription. | Read again, then retry. |
+| `E_PLAN_CHANGE_NOT_ALLOWED` | 409 | `change-plan` refused. `meta.reason`: `subscription_status`, `cancellation_scheduled`, `upcoming_invoice_issued` (with `meta.availableAt`). | Depends on the reason: see [Change plan](/en/subscriptions/manage/change-plan). |
+| `E_INCOMPATIBLE_PLAN` | 422 | The new price does not suit the line. `meta.reason`: `item_required`, `price_inactive`, `price_not_recurring`, `currency_mismatch`, `billing_interval_mismatch`, `platform_option`. | Yes: choose another price. |
+| `E_SUBSCRIPTION_ITEM_NOT_FOUND` · `E_PRICE_NOT_FOUND` | 404 | `change-plan` with an `itemId` foreign to the subscription, or an unknown price. | Yes: fix the identifier. |
+| `E_DEFAULT_PAYMENT_METHOD_IN_USE` | 409 | Deleting the default number of a customer who has a non-canceled subscription. | Yes: [choose another default number](/en/subscriptions/customers) first. |
+| `E_PAYMENT_METHOD_NOT_MOBILE_MONEY` | 422 | Setting a non-`momo` method as the default. | Yes: choose a Mobile Money number. |
 | `E_INTERNAL_SERVER_ERROR` | 500 | Generic message. On `POST /v1/subscriptions`: lines in **different currencies**. On `PUT /quantity`: status other than `active`/`trialing`, or an `itemId` foreign to the subscription. | Yes, but the body does not say so: check these two cases first. |
 | `E_UNAUTHORIZED` | 401 | Missing, invalid, or wrong-mode key. | — |
 | `TEST_CLOCK_NOT_AVAILABLE` | 403 | Test clock with an `sk_live_` key. | Use a test key. |

@@ -26,8 +26,9 @@ use both doors.
 - The current period **is** the trial: `currentPeriodEnd = trialEnd`. A 14-day trial on a
   monthly plan gives 14 days, not 14 + 30.
 - No invoice, no payment request.
-- You receive `subscription.trial_ending` **at creation** (API door only — the hosted page does
-  not emit it). It is not a D-3 reminder: do not use it as one.
+- You receive `subscription.trial_ending` **once, three days before `trialEnd`** (API or hosted
+  page). A trial shorter than three days emits it as soon as the hourly cron runs. It is not
+  emitted if a cancellation is scheduled at or before the end of the trial.
 - `pause` is refused during a trial. `cancel` is possible (see below).
 
 ## When the trial ends

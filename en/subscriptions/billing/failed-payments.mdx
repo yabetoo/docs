@@ -1,6 +1,6 @@
 ---
 title: "Failed payments"
-description: "What Yabetoo does when a renewal is not paid — and what it does not do."
+description: "What Yabetoo does when a renewal is not paid, and how to set the retries."
 icon: "triangle-exclamation"
 ---
 
@@ -15,44 +15,117 @@ window, lacks the balance, or no longer has a default payment method. Here is th
     `payment.failed` and `subscription.past_due`. The invoice stays `open` with
     `lastPaymentError` set.
   </Step>
+  <Step title="The customer is warned by email">
+    An email goes to the customer on **every** failure, the first one and those of the retries,
+    as long as the invoice is still open. It gives the date of the next request, or says that no
+    new request will be sent automatically.
+  </Step>
   <Step title="Retries are scheduled">
-    Three automatic attempts, on the customer's **default** payment method, read again each
-    time:
+    By default, three automatic attempts, on the customer's **default** payment method, read
+    again each time. Each delay is counted **from the previous failure**, not from the due
+    date: the delays add up.
 
-    | Attempt | When |
-    |---|---|
-    | 1 | D+1 |
-    | 2 | D+3 |
-    | 3 | D+7 |
+    | Attempt | Delay | Date (due date = D) |
+    |---|---|---|
+    | 1 | 1 day after the failure | D+1 |
+    | 2 | 3 days after attempt 1 fails | D+4 |
+    | 3 | 7 days after attempt 2 fails | D+11 |
 
     Each retry is a new **request** on the customer's phone. `attemptCount` and `nextAttemptAt`
-    on the invoice follow the schedule.
+    on the invoice follow the schedule. You can replace these delays: see "Set the retries"
+    below.
   </Step>
   <Step title="A success settles it">
     The invoice becomes `paid`, the subscription goes back to `active` and you receive
     **`subscription.activated`** — the only path that emits this event, along with
     [`retry-payment`](/en/subscriptions/manage/retry-payment).
   </Step>
-  <Step title="After the third, nothing">
-    The subscription **stays `past_due`**, indefinitely. No automatic cancellation, no move to
-    `unpaid` or `uncollectible`. It is up to you: retry on demand,
-    [cancel](/en/subscriptions/manage/cancel), or wait.
+  <Step title="After the last retry, as you chose">
+    If the last retry fails too, the **`after_last_retry`** setting decides:
+
+    - `past_due` (default): the subscription **stays `past_due`**, with no time limit. It is up
+      to you: retry on demand, [cancel](/en/subscriptions/manage/cancel), or wait.
+    - `cancel`: the subscription is **canceled** (`canceled`). You receive
+      `subscription.canceled` with `reason: "payment_failed"`.
+
+    In both cases the invoice stays `open`: it is still due and visible.
   </Step>
 </Steps>
 
-<Warning>
-**No email is sent to the customer on a failed payment**, neither on the first attempt nor the
-following ones. The only email they received is the invoice, three days before the due date,
-with its payment link. If you want to warn the customer, do it from your webhooks
-(`payment.failed`, `subscription.past_due`).
-</Warning>
+## Set the retries
+
+The schedule and the outcome of the last retry are set per account.
+
+<Info>
+The setting is **specific to the mode** of the key: an `sk_test_` key sets test mode, an
+`sk_live_` key sets live mode. An account that has set nothing follows the defaults.
+</Info>
+
+```bash
+curl https://buy.api.yabetoopay.com/v1/billing/settings \
+  -H "Authorization: Bearer sk_test_..."
+```
+
+```json 200
+{
+  "retry_delays_days": [1, 3, 7],
+  "source": "default",
+  "after_last_retry": "past_due"
+}
+```
+
+| Field | Description |
+|---|---|
+| `retry_delays_days` | The delay of each retry, in days, counted from the previous failure. |
+| `source` | `default` if you set nothing, `merchant` if these delays are yours. Describes the delays only. |
+| `after_last_retry` | `past_due` or `cancel`: what happens to the subscription when the last retry fails. |
+
+`PUT /v1/billing/settings` changes the setting:
+
+| Field | Required | Description |
+|---|---|---|
+| `retry_delays_days` | No | 1 to 5 integers, each from 1 to 30 days. `null` goes back to the defaults. |
+| `after_last_retry` | No | `past_due` (default) or `cancel`. |
+
+Send at least one of the two fields. A missing field **stays unchanged**.
+
+```bash
+curl -X PUT https://buy.api.yabetoopay.com/v1/billing/settings \
+  -H "Authorization: Bearer sk_test_..." \
+  -H "Content-Type: application/json" \
+  -d '{ "retry_delays_days": [1, 2, 5], "after_last_retry": "cancel" }'
+```
+
+```json 200
+{
+  "retry_delays_days": [1, 2, 5],
+  "source": "merchant",
+  "after_last_retry": "cancel"
+}
+```
+
+Here the retries go out on D+1, D+3 and D+8 (1 day, then 2 days after the first, then 5 days
+after the second). If the third fails, the subscription is canceled.
+
+What the setting changes:
+
+- Your schedule replaces the delays **and** the number of retries (as many as values in the
+  list), including for errors that Yabetoo usually retries faster.
+- An error classified as **permanent** by the operator is never retried. `after_last_retry`
+  then applies from the first failure.
+- `cancel` does not cancel a subscription whose invoice was settled in the meantime.
+- The setting is read **at the time of the failure**. It does not touch a subscription whose
+  retries are already exhausted.
+
+A `PUT` with an empty body, an unknown key, an empty list or more than 5 values, a delay outside
+1 to 30 days, a decimal or a string returns **422** and writes nothing. An invalid
+value returns `errors[]`, with `field` and `message`; an unknown key returns a single `message`.
 
 ## Special cases
 
 | Situation | Behavior |
 |---|---|
-| No default payment method | Immediate `past_due`, **a single** retry at D+1 (which fails the same way), then nothing. Add a method to the customer ([Customers](/en/subscriptions/customers)) then `retry-payment`. |
-| Error classified as **permanent** by the operator | No automatic retry. `past_due` right away, your move. |
+| Error classified as **permanent** by the operator | No automatic retry. `past_due` right away; `after_last_retry` applies from this first failure. |
 | The customer pays the invoice through the **link** during the retries | The invoice becomes `paid`, but the next retry still runs and finds it paid: it stops without requesting anything. |
 | Failure of the **first** invoice after a trial (`subscription_create`) | No `past_due`, no retries: the subscription stays `active` with an `open` invoice. See [Trials](/en/subscriptions/create/trials). |
 | Failure of the first payment at API creation | The subscription is `unpaid`, not `past_due`. No automatic retries: only `retry-payment` settles it. |
@@ -60,12 +133,18 @@ with its payment link. If you want to warn the customer, do it from your webhook
 <Note>
 A prolonged `past_due` leaves the customer with their **rights**: nothing in Yabetoo cuts them
 off. If your product must restrict an unpaid customer's access, do it on `subscription.past_due`,
-and restore it on `subscription.activated`.
+and restore it on `subscription.activated`. With `cancel`, cut them off on
+`subscription.canceled`.
 </Note>
 
 ## Reading the state of an unpaid subscription
 
-- `GET /v1/subscriptions/{id}`: `status: "past_due"`, `currentPeriodEnd` already advanced.
+- `GET /v1/subscriptions/{id}`: `status: "past_due"`, `currentPeriodEnd` already advanced. After
+  a cancellation for non-payment: `status: "canceled"` and `cancelReason: "payment_failed"`.
 - `GET /v1/subscriptions/{id}/invoices`: the cycle's `open` invoice, with `attemptCount`,
   `nextAttemptAt`, `lastPaymentError`.
 - `GET /v1/invoices?subscription_id=sub_...&status=open`: the same, paginated.
+
+## Testing the schedule
+
+A [test clock](/en/subscriptions/testing) replays the due retry when you advance time.

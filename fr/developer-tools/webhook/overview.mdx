@@ -72,7 +72,7 @@ Voici la liste des en-têtes que vous devez attendre et gérer :
 | `X-Yabetoo-Webhook-Signature` | Une signature HMAC-SHA256 générée à l'aide de votre secret webhook. Utilisée pour vérifier que la charge utile n'a pas été modifiée. |
 | `X-Yabetoo-Webhook-Timestamp` | L'horodatage Unix (en secondes) lorsque la requête a été envoyée. Utilisez-le pour prévenir les attaques par rejeu. |
 | `X-Yabetoo-Webhook-Event`     | Le type d'événement (par exemple `payment_intent.succeeded`, `session.created`).                                  |
-| `X-Yabetoo-Webhook-Id`        | Un identifiant unique pour la livraison du webhook. Utile pour le débogage ou la journalisation.                |
+| `X-Yabetoo-Webhook-Id`        | L'identifiant de l'événement (`evt_…`), identique à chaque nouvel essai. Utilisez-le pour ignorer les doublons. |
 
 ---
 
@@ -82,7 +82,7 @@ Voici la liste des en-têtes que vous devez attendre et gérer :
 POST /webhook/yabetoo HTTP/1.1
 Host: votre-domaine.com
 Content-Type: application/json
-X-Yabetoo-Webhook-Signature: v1=bb8f4e3a6a9d...
+X-Yabetoo-Webhook-Signature: bb8f4e3a6a9d...
 X-Yabetoo-Webhook-Timestamp: 1713108000
 X-Yabetoo-Webhook-Event: payment_intent.succeeded
 X-Yabetoo-Webhook-Id: evt_92JsDK8WqRjaoA
@@ -104,7 +104,7 @@ Obtenez votre **Secret Webhook** depuis votre tableau de bord Yabetoo dans la se
 
 À partir des en-têtes de la requête, extrayez :
 
-- `X-Yabetoo-Webhook-Signature` — contient la chaîne de signature, par exemple : `t=1620123456,v1=abcdef1234567890abcdef1234567890`
+- `X-Yabetoo-Webhook-Signature` — contient la signature HMAC-SHA256 en hexadécimal (64 caractères), sans préfixe, par exemple : `bb8f4e3a6a9d...`
 - `X-Yabetoo-Webhook-Timestamp` — l'horodatage utilisé dans la signature
 
 ### 3. Construire la charge utile signée
@@ -139,7 +139,7 @@ const hmac = crypto.createHmac("sha256", secret).update(payload).digest("hex");
 
 Comparez le HMAC calculé avec la valeur de `X-Yabetoo-Webhook-Signature`.
 
-Utilisez une **comparaison à temps constant** pour comparer votre signature calculée avec celle reçue dans l'en-tête (`v1=...`). Cela aide à prévenir les attaques temporelles.
+Utilisez une **comparaison à temps constant** pour comparer votre signature calculée avec la valeur de l'en-tête, telle quelle. Cela aide à prévenir les attaques temporelles.
 
 Si les signatures correspondent, la requête est authentique et peut être considérée comme fiable.
 
@@ -150,9 +150,9 @@ Si les signatures correspondent, la requête est authentique et peut être consi
 ```js
 const crypto = require("crypto");
 
-function verifyWebhookSignature(payload, signature, timestamp, secret) {
-  // Construire la charge utile signée
-  const signedPayload = `${timestamp}.${JSON.stringify(payload)}`;
+function verifyWebhookSignature(rawBody, signature, timestamp, secret) {
+  // rawBody : le corps brut de la requête, avant l'analyse JSON
+  const signedPayload = `${timestamp}.${rawBody}`;
 
   // Calculer la signature HMAC-SHA256
   const expectedSignature = crypto

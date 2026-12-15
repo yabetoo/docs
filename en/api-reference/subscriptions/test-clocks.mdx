@@ -80,7 +80,9 @@ POST /v1/test-helpers/test-clocks/{id}/advance
 
 Replays, for every attached subscription, everything real time would have triggered between
 the two instants: trial end, D-3 reminder (invoice issued and sent), due date (`billing.due`,
-which invoices and **requests payment**), scheduled cancellation.
+which invoices and **requests payment**), scheduled cancellation, trial-ending notice
+(`subscription.trial_ending`) and the due **unpaid-invoice retry** (`invoice/payment.retry`, one
+retry per advance — see [Testing](/en/subscriptions/testing)).
 
 ```json 200
 {

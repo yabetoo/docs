@@ -74,9 +74,24 @@ waits for an answer from the test number.
   </Step>
 </Steps>
 
-`triggeredEvents` names what the advance woke up — `subscription/trial.ended`,
-`subscription/billing.due`, a scheduled cancellation — without guaranteeing the outcome: a
-`billing.due` may end in `past_due` if the test number declines.
+`triggeredEvents` names what the advance woke up — `subscription/trial.ending`,
+`subscription/trial.ended`, `subscription/billing.due`, `invoice/payment.retry`, a scheduled
+cancellation — without guaranteeing the outcome: a `billing.due` may end in `past_due` if the
+test number declines.
+
+## Replaying a retry
+
+When a renewal fails under a clock, the retry is scheduled at the clock's date plus the delay of
+the [schedule](/en/subscriptions/billing/failed-payments) (1 day by default). No real timer
+sends it: it is the clock's **advance** that replays the retry whose date has been crossed, and
+it shows up in `triggeredEvents` as `invoice/payment.retry`.
+
+An advance replays **one retry** per invoice. If it fails, the next one is scheduled from the
+clock's new date: advance again to replay it. With three retries, that takes three successive
+advances, each at least the next delay.
+
+The last failed retry applies the `after_last_retry` setting: the subscription stays `past_due`
+or becomes `canceled`.
 
 ## In one call: `simulate`
 
