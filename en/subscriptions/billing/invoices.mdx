@@ -12,12 +12,12 @@ the customer, the payment attempt history, and the payment link sent by email.
 The fields that matter for a subscription (camelCase):
 
 <ResponseField name="id" type="string">Identifier, prefixed `inv_`.</ResponseField>
-<ResponseField name="invoiceNumber" type="string | null">Sequential number, set at finalization. `null` on a proration invoice.</ResponseField>
+<ResponseField name="invoiceNumber" type="string | null">Sequential number, set at finalization.</ResponseField>
 <ResponseField name="status" type="string">`draft`, `open`, `paid`, `void`, `uncollectible`. See below.</ResponseField>
 <ResponseField name="billingReason" type="string">
   Why the invoice exists:
   `subscription_create` (first period, API creation without a trial — and first paid period after a trial),
-  `subscription_cycle` (renewal), `proration` (mid-period quantity increase),
+  `subscription_cycle` (renewal), `proration` (past quantity increases, and the simulated preview),
   `subscription_update`, `manual` (outside a subscription).
 </ResponseField>
 <ResponseField name="subscriptionId" type="string | null">The subscription, `sub_…`.</ResponseField>
@@ -59,8 +59,7 @@ draft ──► open ──► paid
 GET /v1/subscriptions/{id}/invoices
 ```
 
-All invoices, newest first, **without pagination**, each with its order and lines. Proration
-invoices are included.
+All invoices, newest first, **without pagination**, each with its order and lines.
 
 ```bash
 GET /v1/invoices?subscription_id=sub_...&status=open&page=1&limit=25
@@ -113,9 +112,11 @@ without writing anything.
 }
 ```
 
+Prorations already owed for past increases are listed, with `proration: true`.
+
 With `?subscription_item_id=si_...&quantity=5`, the preview **simulates a quantity change**:
 `billingReason` becomes `proration`, a proration line for the rest of the current period is
-added, and the discount is not spread (`discountTotal: 0`). The real amount is computed at the
+added, outside the discount. The real amount is computed at the
 time of the change — see [Change the quantity](/en/subscriptions/manage/quantity).
 
 ## Customer balance

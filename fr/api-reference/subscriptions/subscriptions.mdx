@@ -188,13 +188,12 @@ PUT /v1/subscriptions/{id}/quantity
 {
   "subscription": { "...": "..." },
   "prorationAmount": 3333,
-  "prorationInvoice": { "id": "inv_...", "status": "open", "billingReason": "proration" },
   "message": "Quantity updated. Proration charge of 3333 will be applied."
 }
 ```
 
-`prorationAmount` et `prorationInvoice` sont absents hors prorata. La facture de prorata n'est
-**pas** prélevée automatiquement ; une baisse ne crédite rien. Détail :
+`prorationAmount` est absent hors prorata. Le prorata s'ajoute à la facture du prochain
+renouvellement ; une baisse ne crédite rien. Détail :
 [Modifier la quantité](/fr/subscriptions/manage/quantity).
 
 ---
@@ -283,7 +282,7 @@ GET /v1/subscriptions/{id}/upcoming-invoice
 | `quantity` | `number` | 1 à 1 000. |
 
 Renvoie un objet `invoice` en `status: "draft"`, jamais persisté : `billingReason`
-`subscription_cycle` (remise appliquée) ou `proration` en simulation (`discountTotal: 0`).
+`subscription_cycle`, ou `proration` quand la simulation ajoute un prorata. La remise est appliquée.
 Détail : [Factures](/fr/subscriptions/billing/invoices).
 
 ---

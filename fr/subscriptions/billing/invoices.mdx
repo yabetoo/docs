@@ -13,12 +13,12 @@ e-mail.
 Les champs utiles pour un abonnement (camelCase) :
 
 <ResponseField name="id" type="string">Identifiant, préfixé `inv_`.</ResponseField>
-<ResponseField name="invoiceNumber" type="string | null">Numéro séquentiel, posé à la finalisation. `null` sur une facture de prorata.</ResponseField>
+<ResponseField name="invoiceNumber" type="string | null">Numéro séquentiel, posé à la finalisation.</ResponseField>
 <ResponseField name="status" type="string">`draft`, `open`, `paid`, `void`, `uncollectible`. Voir ci-dessous.</ResponseField>
 <ResponseField name="billingReason" type="string">
   Pourquoi la facture existe :
   `subscription_create` (première période, création par l'API sans essai — et première période payante après un essai),
-  `subscription_cycle` (renouvellement), `proration` (hausse de quantité en cours de période),
+  `subscription_cycle` (renouvellement), `proration` (anciennes hausses de quantité, et aperçu simulé),
   `subscription_update`, `manual` (hors abonnement).
 </ResponseField>
 <ResponseField name="subscriptionId" type="string | null">L'abonnement, `sub_…`.</ResponseField>
@@ -61,7 +61,7 @@ GET /v1/subscriptions/{id}/invoices
 ```
 
 Toutes les factures, de la plus récente à la plus ancienne, **sans pagination**, chacune avec
-sa commande et ses lignes. Les factures de prorata y sont.
+sa commande et ses lignes.
 
 ```bash
 GET /v1/invoices?subscription_id=sub_...&status=open&page=1&limit=25
@@ -115,9 +115,11 @@ réelle, sans rien écrire.
 }
 ```
 
+Les proratas déjà dus pour des hausses passées y figurent, avec `proration: true`.
+
 Avec `?subscription_item_id=si_...&quantity=5`, l'aperçu **simule un changement de quantité** :
 `billingReason` devient `proration`, une ligne de prorata pour le reste de la période courante
-s'ajoute, et la remise n'est pas répartie (`discountTotal: 0`). Le montant réel sera calculé au
+s'ajoute, hors remise. Le montant réel sera calculé au
 moment du changement — voir [Modifier la quantité](/fr/subscriptions/manage/quantity).
 
 ## Solde client

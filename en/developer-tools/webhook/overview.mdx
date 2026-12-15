@@ -73,7 +73,7 @@ Below is a list of headers you should expect and handle:
 | `X-Yabetoo-Webhook-Signature` | A HMAC-SHA256 signature generated using your webhook secret. Used to verify that the payload was not modified. |
 | `X-Yabetoo-Webhook-Timestamp` | The Unix timestamp (in seconds) when the request was sent. Use this to prevent replay attacks.                 |
 | `X-Yabetoo-Webhook-Event`     | The event type (e.g. `payment_intent.succeeded`, `session.created`).                                           |
-| `X-Yabetoo-Webhook-Id`        | A unique identifier for the webhook delivery. Useful for debugging or logging.                                 |
+| `X-Yabetoo-Webhook-Id`        | The event identifier (`evt_…`), the same on every retry. Use it to ignore duplicates.                          |
 
 ---
 
@@ -83,7 +83,7 @@ Below is a list of headers you should expect and handle:
 POST /webhook/yabetoo HTTP/1.1
 Host: your-domain.com
 Content-Type: application/json
-X-Yabetoo-Webhook-Signature: v1=bb8f4e3a6a9d...
+X-Yabetoo-Webhook-Signature: bb8f4e3a6a9d...
 X-Yabetoo-Webhook-Timestamp: 1713108000
 X-Yabetoo-Webhook-Event: payment_intent.succeeded
 X-Yabetoo-Webhook-Id: evt_92JsDK8WqRjaoA
@@ -105,7 +105,7 @@ Get your **Webhook Secret** from your Yabetoo dashboard under the Webhooks secti
 
 From the request headers, extract the following:
 
-- `X-Yabetoo-Webhook-Signature` — contains the signature string, e.g.: `t=1620123456,v1=abcdef1234567890abcdef1234567890`
+- `X-Yabetoo-Webhook-Signature` — contains the HMAC-SHA256 signature as a hexadecimal string (64 characters), with no prefix, e.g.: `bb8f4e3a6a9d...`
 - `X-Yabetoo-Webhook-Timestamp` — the timestamp used in the signature
 
 ### 3. Build the Signed Payload
@@ -140,7 +140,7 @@ const hmac = crypto.createHmac("sha256", secret).update(payload).digest("hex");
 
 Compare the computed HMAC with the value from `X-Yabetoo-Webhook-Signature`.
 
-Use a **constant-time comparison** to compare your computed signature with the one received in the header (`v1=...`). This helps prevent timing attacks.
+Use a **constant-time comparison** to compare your computed signature with the header value, as is. This helps prevent timing attacks.
 
 If the signatures match, the request is authentic and can be trusted.
 
@@ -151,9 +151,9 @@ If the signatures match, the request is authentic and can be trusted.
 ```js
 const crypto = require("crypto");
 
-function verifyWebhookSignature(payload, signature, timestamp, secret) {
-  // Build the signed payload
-  const signedPayload = `${timestamp}.${JSON.stringify(payload)}`;
+function verifyWebhookSignature(rawBody, signature, timestamp, secret) {
+  // rawBody: the raw request body, before parsing JSON
+  const signedPayload = `${timestamp}.${rawBody}`;
 
   // Compute the HMAC-SHA256 signature
   const expectedSignature = crypto

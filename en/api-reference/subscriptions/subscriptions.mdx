@@ -189,13 +189,12 @@ PUT /v1/subscriptions/{id}/quantity
 {
   "subscription": { "...": "..." },
   "prorationAmount": 3333,
-  "prorationInvoice": { "id": "inv_...", "status": "open", "billingReason": "proration" },
   "message": "Quantity updated. Proration charge of 3333 will be applied."
 }
 ```
 
-`prorationAmount` and `prorationInvoice` are absent outside a proration. The proration invoice
-is **not** charged automatically; a decrease credits nothing. Details:
+`prorationAmount` is absent outside a proration. The proration is added to the next renewal
+invoice; a decrease credits nothing. Details:
 [Change the quantity](/en/subscriptions/manage/quantity).
 
 ---
@@ -282,7 +281,7 @@ GET /v1/subscriptions/{id}/upcoming-invoice
 | `quantity` | `number` | 1 to 1,000. |
 
 Returns an `invoice` object with `status: "draft"`, never persisted: `billingReason`
-`subscription_cycle` (discount applied) or `proration` in simulation (`discountTotal: 0`).
+`subscription_cycle`, or `proration` when the simulation adds one. The discount is applied.
 Details: [Invoices](/en/subscriptions/billing/invoices#previewing-the-next-invoice).
 
 ---

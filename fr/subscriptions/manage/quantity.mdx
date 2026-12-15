@@ -36,15 +36,16 @@ quantité. Ce qui se passe pour le cycle **en cours** dépend de l'état :
 |---|---|---|
 | `trialing` | — | Aucun. Rien n'est facturé pendant l'essai. |
 | `active` | Non (à la borne exacte) | Aucun. |
-| `active`, **hausse** | Oui | Un prorata est calculé au temps restant, et une **facture de prorata** (`billingReason: "proration"`) est créée en `open`. |
+| `active`, **hausse** | Oui | Un prorata est calculé au temps restant et **ajouté à la facture du prochain renouvellement**. |
 | `active`, **baisse** | Oui | Aucun. Le cycle en cours n'est ni remboursé ni crédité. |
 
-<Warning>
-**La facture de prorata n'est jamais prélevée automatiquement.** Elle est créée `open`, sans
-numéro, sans envoi d'e-mail et sans lien de paiement, et aucune demande de paiement ne part.
-Elle apparaît dans `GET /v1/subscriptions/{id}/invoices`. Si vous voulez encaisser le prorata,
-c'est à vous de le facturer par un autre moyen ; si vous ne le voulez pas, ignorez-la.
-</Warning>
+<Note>
+**Rien n'est demandé au client au moment de la hausse.** Le prorata est une ligne de la facture
+du prochain renouvellement, encaissée avec elle. Ne le facturez pas de votre côté : le client
+paierait deux fois. Si la facture du prochain cycle est déjà payée, le prorata passe au cycle
+suivant. Si l'abonnement prend fin avant un renouvellement, il n'est pas demandé. Les coupons
+ne s'y appliquent pas.
+</Note>
 
 <Warning>
 **Une baisse en cours de période ne crédite rien.** Le client paie le cycle en cours
@@ -57,13 +58,13 @@ sur l'ancienne quantité, et le suivant sur la nouvelle.
 {
   "subscription": { "id": "sub_...", "status": "active", "items": [{ "id": "si_...", "quantity": 3 }] },
   "prorationAmount": 3333,
-  "prorationInvoice": { "id": "inv_...", "status": "open", "billingReason": "proration", "total": 3333 },
   "message": "Quantity updated. Proration charge of 3333 will be applied."
 }
 ```
 
-`prorationAmount` et `prorationInvoice` sont absents quand aucun prorata ne s'applique.
-C'est toujours le cas d'une baisse.
+`prorationAmount` est un montant entier, avant TVA si elle s'ajoute au prix. Il est absent quand
+aucun prorata ne s'applique : une baisse, un essai, la période gratuite avant la date de
+facturation choisie, ou une première facture d'après essai pas encore émise.
 
 ## Simuler avant de modifier
 
