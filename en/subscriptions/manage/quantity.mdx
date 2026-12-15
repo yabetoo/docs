@@ -37,7 +37,7 @@ happens to the **current** cycle depends on the state:
 | `trialing` | — | None. Nothing is billed during a trial. |
 | `active` | No (exactly on the boundary) | None. |
 | `active`, **increase** | Yes | A proration is computed on the remaining time, and a **proration invoice** (`billingReason: "proration"`) is created as `open`. |
-| `active`, **decrease** | Yes | A negative proration is computed and **returned** in the response, but **no credit is written** — nothing will be deducted from the next cycle. |
+| `active`, **decrease** | Yes | None. The current cycle is neither refunded nor credited. |
 
 <Warning>
 **The proration invoice is never charged automatically.** It is created `open`, without a
@@ -47,8 +47,7 @@ you to bill it another way; if you do not, ignore it.
 </Warning>
 
 <Warning>
-**A mid-period decrease credits nothing.** The response message announces a credit "on the
-next invoice"; that credit is not implemented. The customer pays the current cycle on the old
+**A mid-period decrease credits nothing.** The customer pays the current cycle on the old
 quantity, and the next one on the new.
 </Warning>
 
@@ -64,7 +63,7 @@ quantity, and the next one on the new.
 ```
 
 `prorationAmount` and `prorationInvoice` are absent when no proration applies.
-`prorationAmount` is negative on a decrease (without `prorationInvoice`).
+This is always the case for a decrease.
 
 ## Simulate before changing
 

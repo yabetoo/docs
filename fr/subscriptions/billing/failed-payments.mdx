@@ -118,8 +118,8 @@ Ce que le réglage change :
   sont déjà épuisées.
 
 Un `PUT` au corps vide, avec une clé inconnue, une liste vide ou de plus de 5 valeurs, un délai
-hors de 1 à 30 jours, un décimal ou une chaîne, rend **422** et n'écrit rien. Une clé inconnue
-porte le code `E_FIELD_NOT_IMPLEMENTED`.
+hors de 1 à 30 jours, un décimal ou une chaîne, rend **422** et n'écrit rien. Une valeur
+invalide rend `errors[]`, avec `field` et `message` ; une clé inconnue rend un seul `message`.
 
 ## Cas particuliers
 

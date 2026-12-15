@@ -118,8 +118,8 @@ What the setting changes:
   retries are already exhausted.
 
 A `PUT` with an empty body, an unknown key, an empty list or more than 5 values, a delay outside
-1 to 30 days, a decimal or a string returns **422** and writes nothing. An unknown key carries
-the code `E_FIELD_NOT_IMPLEMENTED`.
+1 to 30 days, a decimal or a string returns **422** and writes nothing. An invalid
+value returns `errors[]`, with `field` and `message`; an unknown key returns a single `message`.
 
 ## Special cases
 
