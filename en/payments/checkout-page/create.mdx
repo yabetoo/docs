@@ -199,10 +199,34 @@ To create a subscription, use `mode: "subscription"` and add `recurring` in `pri
 {
   "billing_address_collection": "required",
   "shipping_address_collection": {
-    "allowed_countries": ["CG", "CD", "CI", "SN"]
+    "allowed_countries": ["CG"]
   }
 }
 ```
+
+| Field | Effect |
+|-------|--------|
+| `billing_address_collection` | `required`: the payment page asks for the billing address. `auto` (or omitted): it is not asked for. |
+| `shipping_address_collection.allowed_countries` | ISO 3166-1 alpha-2 country codes (250 at most). Non-empty: the payment page asks for the shipping address, and its country must be in the list. |
+
+These settings are stored on the session. The addresses entered by the customer are returned in `billing_address` and `shipping_address` by `GET /v1/checkout/sessions/{id}`.
+
+The check happens **at payment time**, whatever the payment method. If a required address is missing, the payment is refused with a `422` and nothing is charged:
+
+```json
+{
+  "success": false,
+  "code": "required_fields_missing",
+  "error": "Missing required fields: billing_address",
+  "fields": ["billing_address"]
+}
+```
+
+A shipping address in a country missing from `allowed_countries` is refused with a `422` and the code `shipping_country_not_allowed`.
+
+<Warning>
+  The hosted payment page currently offers only the Republic of the Congo (`CG`) as a shipping country. An `allowed_countries` list without `CG` makes the session unpayable from that page.
+</Warning>
 
 ### Collect Phone Number
 
