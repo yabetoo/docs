@@ -15,7 +15,7 @@ curl -X POST https://buy.api.yabetoopay.com/v1/payment-links \
     "type": "amount",
     "name": "Paiement facture",
     "amount": 25000,
-    "currency": "XOF"
+    "currency": "xaf"
   }'
 ```
 
@@ -25,7 +25,7 @@ curl -X POST https://buy.api.yabetoopay.com/v1/payment-links \
 |-----------|------|-------------|
 | `type` | string | Type de lien : `product`, `amount`, ou `subscription` |
 | `name` | string | Nom du lien (affiché au client) |
-| `currency` | string | Code devise (`XOF`, `EUR`, `USD`) |
+| `currency` | string | Code devise à trois lettres, `xaf` pour le Mobile Money. Envoyez-la toujours : absente, le lien est créé en `XOF` |
 
 ### Paramètres optionnels
 
@@ -63,7 +63,7 @@ curl -X POST https://buy.api.yabetoopay.com/v1/payment-links \
       "name": "Facture #1234",
       "description": "Paiement de votre facture du mois de janvier",
       "amount": 50000,
-      "currency": "XOF"
+      "currency": "xaf"
     }
     ```
   </Tab>
@@ -80,7 +80,7 @@ curl -X POST https://buy.api.yabetoopay.com/v1/payment-links \
       "description": "Soutenez notre association",
       "minAmount": 1000,
       "maxAmount": 1000000,
-      "currency": "XOF"
+      "currency": "xaf"
     }
     ```
 
@@ -100,7 +100,7 @@ curl -X POST https://buy.api.yabetoopay.com/v1/payment-links \
       "type": "product",
       "name": "Boutique T-shirts",
       "description": "Collection été 2024",
-      "currency": "XOF",
+      "currency": "xaf",
       "items": [
         {
           "productId": "prod_abc123",
@@ -131,7 +131,7 @@ curl -X POST https://buy.api.yabetoopay.com/v1/payment-links \
       "type": "subscription",
       "name": "Abonnement Pro",
       "description": "Accès illimité à toutes les fonctionnalités",
-      "currency": "XOF",
+      "currency": "xaf",
       "items": [
         {
           "priceId": "price_recurring_monthly"
@@ -173,9 +173,9 @@ Pour les types `product` et `subscription`, vous pouvez définir des articles :
   "type": "amount",
   "name": "Offre limitée",
   "amount": 15000,
-  "currency": "XOF",
+  "currency": "xaf",
   "maxRedemptions": 100,
-  "expiresAt": "2024-12-31T23:59:59Z"
+  "expiresAt": "2030-12-31T23:59:59Z"
 }
 ```
 
@@ -218,7 +218,7 @@ Pour les types `product` et `subscription`, vous pouvez définir des articles :
 
 ```json
 {
-  "successUrl": "https://votre-site.com/merci?link_id={PAYMENT_LINK_ID}",
+  "successUrl": "https://votre-site.com/merci",
   "cancelUrl": "https://votre-site.com/annule"
 }
 ```
@@ -247,13 +247,13 @@ curl -X POST https://buy.api.yabetoopay.com/v1/payment-links \
     "name": "Boutique Formation",
     "description": "Formations en ligne",
     "slug": "formations",
-    "currency": "XOF",
+    "currency": "xaf",
     "collectBillingAddress": true,
     "allowPromotionCodes": true,
     "successUrl": "https://votre-site.com/success",
     "cancelUrl": "https://votre-site.com/cancel",
     "maxRedemptions": 500,
-    "expiresAt": "2024-12-31T23:59:59Z",
+    "expiresAt": "2030-12-31T23:59:59Z",
     "items": [
       {
         "productId": "prod_formation_js",
@@ -287,7 +287,7 @@ const response = await fetch("https://buy.api.yabetoopay.com/v1/payment-links", 
     name: "Boutique Formation",
     description: "Formations en ligne",
     slug: "formations",
-    currency: "XOF",
+    currency: "xaf",
     collectBillingAddress: true,
     allowPromotionCodes: true,
     successUrl: "https://votre-site.com/success",
@@ -305,7 +305,7 @@ const response = await fetch("https://buy.api.yabetoopay.com/v1/payment-links", 
 });
 
 const paymentLink = await response.json();
-console.log(paymentLink.url); // URL à partager
+console.log(paymentLink.publicUrl); // URL à partager
 ```
 
 ```python Python
@@ -323,7 +323,7 @@ response = requests.post(
         "description": "Soutenez notre cause",
         "minAmount": 1000,
         "maxAmount": 500000,
-        "currency": "XOF",
+        "currency": "xaf",
         "allowPromotionCodes": False,
         "metadata": {
             "campaign": "charity_2024"
@@ -332,7 +332,7 @@ response = requests.post(
 )
 
 payment_link = response.json()
-print(payment_link["url"])
+print(payment_link["publicUrl"])
 ```
 
 ```php PHP
@@ -350,8 +350,8 @@ curl_setopt_array($curl, [
         "type" => "amount",
         "name" => "Paiement facture",
         "amount" => 75000,
-        "currency" => "XOF",
-        "expiresAt" => "2024-06-30T23:59:59Z",
+        "currency" => "xaf",
+        "expiresAt" => "2030-06-30T23:59:59Z",
         "metadata" => [
             "invoice_id" => "INV-2024-001"
         ]
@@ -360,7 +360,7 @@ curl_setopt_array($curl, [
 
 $response = curl_exec($curl);
 $paymentLink = json_decode($response, true);
-echo $paymentLink["url"];
+echo $paymentLink["publicUrl"];
 ```
 </CodeGroup>
 
@@ -368,67 +368,47 @@ echo $paymentLink["url"];
 
 ```json
 {
-  "id": "plink_abc123def456ghi789jkl012",
-  "object": "payment_link",
-  "type": "product",
-  "name": "Boutique Formation",
-  "description": "Formations en ligne",
-  "slug": "formations",
-  "url": "https://pay.yabetoo.com/p/formations",
-  "currency": "XOF",
-  "amount": null,
-  "minAmount": null,
-  "maxAmount": null,
-  "isActive": true,
-  "expiresAt": "2024-12-31T23:59:59.000Z",
-  "maxRedemptions": 500,
-  "redemptionCount": 0,
-  "collectBillingAddress": true,
-  "collectShippingAddress": false,
-  "allowPromotionCodes": true,
-  "submitType": "pay",
-  "submitMessage": null,
-  "successUrl": "https://votre-site.com/success",
-  "cancelUrl": "https://votre-site.com/cancel",
-  "items": [
-    {
-      "id": "plitem_abc123",
-      "productId": "prod_formation_js",
-      "priceId": "price_formation_js",
-      "name": "Formation JavaScript",
-      "description": "Maîtrisez JavaScript",
-      "quantity": 1,
-      "adjustableQuantity": false,
-      "isOptional": false,
-      "sortOrder": 0
+  "data": {
+    "id": "plink_abc123def456ghi789jkl012",
+    "type": "product",
+    "name": "Boutique Formation",
+    "description": "Formations en ligne",
+    "slug": "formations",
+    "currency": "xaf",
+    "amount": null,
+    "minAmount": null,
+    "maxAmount": null,
+    "isActive": true,
+    "expiresAt": "2030-12-31T23:59:59.000Z",
+    "maxRedemptions": 500,
+    "redemptionCount": 0,
+    "collectBillingAddress": true,
+    "collectShippingAddress": false,
+    "allowPromotionCodes": true,
+    "submitType": "pay",
+    "submitMessage": null,
+    "successUrl": "https://votre-site.com/success",
+    "cancelUrl": "https://votre-site.com/cancel",
+    "metadata": {
+      "campaign": "summer_2024",
+      "source": "newsletter"
     },
-    {
-      "id": "plitem_def456",
-      "productId": "prod_formation_react",
-      "priceId": "price_formation_react",
-      "name": "Formation React",
-      "description": "Créez des apps React",
-      "quantity": 1,
-      "adjustableQuantity": false,
-      "isOptional": true,
-      "sortOrder": 1
-    }
-  ],
-  "metadata": {
-    "campaign": "summer_2024",
-    "source": "newsletter"
+    "createdAt": "2024-01-15T10:30:00.000Z",
+    "updatedAt": "2024-01-15T10:30:00.000Z",
+    "publicUrl": "https://pay.yabetoo.com/p/formations"
   },
-  "createdAt": "2024-01-15T10:30:00.000Z",
-  "updatedAt": "2024-01-15T10:30:00.000Z"
+  "publicUrl": "https://pay.yabetoo.com/p/formations"
 }
 ```
+
+La création renvoie le lien sous `data`, sans ses articles. `GET /v1/payment-links/{id}` renvoie le lien à la racine, avec `items`.
 
 ### Champs de la réponse
 
 | Champ | Description |
 |-------|-------------|
 | `id` | Identifiant unique du lien |
-| `url` | URL publique à partager |
+| `publicUrl` | URL publique à partager |
 | `slug` | Slug utilisé dans l'URL |
 | `isActive` | Indique si le lien est actif |
 | `redemptionCount` | Nombre de fois que le lien a été utilisé |

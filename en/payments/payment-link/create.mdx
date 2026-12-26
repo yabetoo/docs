@@ -15,7 +15,7 @@ curl -X POST https://buy.api.yabetoopay.com/v1/payment-links \
     "type": "amount",
     "name": "Invoice Payment",
     "amount": 25000,
-    "currency": "XOF"
+    "currency": "xaf"
   }'
 ```
 
@@ -25,7 +25,7 @@ curl -X POST https://buy.api.yabetoopay.com/v1/payment-links \
 |-----------|------|-------------|
 | `type` | string | Link type: `product`, `amount`, or `subscription` |
 | `name` | string | Link name (displayed to customer) |
-| `currency` | string | Currency code (`XOF`, `EUR`, `USD`) |
+| `currency` | string | Three-letter currency code, `xaf` for Mobile Money. Always send it: when missing, the link is created in `XOF` |
 
 ### Optional Parameters
 
@@ -63,7 +63,7 @@ curl -X POST https://buy.api.yabetoopay.com/v1/payment-links \
       "name": "Invoice #1234",
       "description": "Payment for your January invoice",
       "amount": 50000,
-      "currency": "XOF"
+      "currency": "xaf"
     }
     ```
   </Tab>
@@ -80,7 +80,7 @@ curl -X POST https://buy.api.yabetoopay.com/v1/payment-links \
       "description": "Support our organization",
       "minAmount": 1000,
       "maxAmount": 1000000,
-      "currency": "XOF"
+      "currency": "xaf"
     }
     ```
 
@@ -100,7 +100,7 @@ curl -X POST https://buy.api.yabetoopay.com/v1/payment-links \
       "type": "product",
       "name": "T-shirt Shop",
       "description": "Summer 2024 Collection",
-      "currency": "XOF",
+      "currency": "xaf",
       "items": [
         {
           "productId": "prod_abc123",
@@ -131,7 +131,7 @@ curl -X POST https://buy.api.yabetoopay.com/v1/payment-links \
       "type": "subscription",
       "name": "Pro Subscription",
       "description": "Unlimited access to all features",
-      "currency": "XOF",
+      "currency": "xaf",
       "items": [
         {
           "priceId": "price_recurring_monthly"
@@ -173,9 +173,9 @@ For `product` and `subscription` types, you can define items:
   "type": "amount",
   "name": "Limited Offer",
   "amount": 15000,
-  "currency": "XOF",
+  "currency": "xaf",
   "maxRedemptions": 100,
-  "expiresAt": "2024-12-31T23:59:59Z"
+  "expiresAt": "2030-12-31T23:59:59Z"
 }
 ```
 
@@ -218,7 +218,7 @@ For `product` and `subscription` types, you can define items:
 
 ```json
 {
-  "successUrl": "https://your-site.com/thank-you?link_id={PAYMENT_LINK_ID}",
+  "successUrl": "https://your-site.com/thank-you",
   "cancelUrl": "https://your-site.com/cancelled"
 }
 ```
@@ -247,13 +247,13 @@ curl -X POST https://buy.api.yabetoopay.com/v1/payment-links \
     "name": "Training Shop",
     "description": "Online courses",
     "slug": "training",
-    "currency": "XOF",
+    "currency": "xaf",
     "collectBillingAddress": true,
     "allowPromotionCodes": true,
     "successUrl": "https://your-site.com/success",
     "cancelUrl": "https://your-site.com/cancel",
     "maxRedemptions": 500,
-    "expiresAt": "2024-12-31T23:59:59Z",
+    "expiresAt": "2030-12-31T23:59:59Z",
     "items": [
       {
         "productId": "prod_js_course",
@@ -287,7 +287,7 @@ const response = await fetch("https://buy.api.yabetoopay.com/v1/payment-links", 
     name: "Training Shop",
     description: "Online courses",
     slug: "training",
-    currency: "XOF",
+    currency: "xaf",
     collectBillingAddress: true,
     allowPromotionCodes: true,
     successUrl: "https://your-site.com/success",
@@ -305,7 +305,7 @@ const response = await fetch("https://buy.api.yabetoopay.com/v1/payment-links", 
 });
 
 const paymentLink = await response.json();
-console.log(paymentLink.url); // URL to share
+console.log(paymentLink.publicUrl); // URL to share
 ```
 
 ```python Python
@@ -323,7 +323,7 @@ response = requests.post(
         "description": "Support our cause",
         "minAmount": 1000,
         "maxAmount": 500000,
-        "currency": "XOF",
+        "currency": "xaf",
         "allowPromotionCodes": False,
         "metadata": {
             "campaign": "charity_2024"
@@ -332,7 +332,7 @@ response = requests.post(
 )
 
 payment_link = response.json()
-print(payment_link["url"])
+print(payment_link["publicUrl"])
 ```
 
 ```php PHP
@@ -350,8 +350,8 @@ curl_setopt_array($curl, [
         "type" => "amount",
         "name" => "Invoice Payment",
         "amount" => 75000,
-        "currency" => "XOF",
-        "expiresAt" => "2024-06-30T23:59:59Z",
+        "currency" => "xaf",
+        "expiresAt" => "2030-06-30T23:59:59Z",
         "metadata" => [
             "invoice_id" => "INV-2024-001"
         ]
@@ -360,7 +360,7 @@ curl_setopt_array($curl, [
 
 $response = curl_exec($curl);
 $paymentLink = json_decode($response, true);
-echo $paymentLink["url"];
+echo $paymentLink["publicUrl"];
 ```
 </CodeGroup>
 
@@ -368,67 +368,47 @@ echo $paymentLink["url"];
 
 ```json
 {
-  "id": "plink_abc123def456ghi789jkl012",
-  "object": "payment_link",
-  "type": "product",
-  "name": "Training Shop",
-  "description": "Online courses",
-  "slug": "training",
-  "url": "https://pay.yabetoo.com/p/training",
-  "currency": "XOF",
-  "amount": null,
-  "minAmount": null,
-  "maxAmount": null,
-  "isActive": true,
-  "expiresAt": "2024-12-31T23:59:59.000Z",
-  "maxRedemptions": 500,
-  "redemptionCount": 0,
-  "collectBillingAddress": true,
-  "collectShippingAddress": false,
-  "allowPromotionCodes": true,
-  "submitType": "pay",
-  "submitMessage": null,
-  "successUrl": "https://your-site.com/success",
-  "cancelUrl": "https://your-site.com/cancel",
-  "items": [
-    {
-      "id": "plitem_abc123",
-      "productId": "prod_js_course",
-      "priceId": "price_js_course",
-      "name": "JavaScript Course",
-      "description": "Master JavaScript",
-      "quantity": 1,
-      "adjustableQuantity": false,
-      "isOptional": false,
-      "sortOrder": 0
+  "data": {
+    "id": "plink_abc123def456ghi789jkl012",
+    "type": "product",
+    "name": "Training Shop",
+    "description": "Online courses",
+    "slug": "training",
+    "currency": "xaf",
+    "amount": null,
+    "minAmount": null,
+    "maxAmount": null,
+    "isActive": true,
+    "expiresAt": "2030-12-31T23:59:59.000Z",
+    "maxRedemptions": 500,
+    "redemptionCount": 0,
+    "collectBillingAddress": true,
+    "collectShippingAddress": false,
+    "allowPromotionCodes": true,
+    "submitType": "pay",
+    "submitMessage": null,
+    "successUrl": "https://your-site.com/success",
+    "cancelUrl": "https://your-site.com/cancel",
+    "metadata": {
+      "campaign": "summer_2024",
+      "source": "newsletter"
     },
-    {
-      "id": "plitem_def456",
-      "productId": "prod_react_course",
-      "priceId": "price_react_course",
-      "name": "React Course",
-      "description": "Build React apps",
-      "quantity": 1,
-      "adjustableQuantity": false,
-      "isOptional": true,
-      "sortOrder": 1
-    }
-  ],
-  "metadata": {
-    "campaign": "summer_2024",
-    "source": "newsletter"
+    "createdAt": "2024-01-15T10:30:00.000Z",
+    "updatedAt": "2024-01-15T10:30:00.000Z",
+    "publicUrl": "https://pay.yabetoo.com/p/training"
   },
-  "createdAt": "2024-01-15T10:30:00.000Z",
-  "updatedAt": "2024-01-15T10:30:00.000Z"
+  "publicUrl": "https://pay.yabetoo.com/p/training"
 }
 ```
+
+Creation returns the link under `data`, without its items. `GET /v1/payment-links/{id}` returns the link at the root, with `items`.
 
 ### Response Fields
 
 | Field | Description |
 |-------|-------------|
 | `id` | Unique link identifier |
-| `url` | Public URL to share |
+| `publicUrl` | Public URL to share |
 | `slug` | Slug used in the URL |
 | `isActive` | Indicates if the link is active |
 | `redemptionCount` | Number of times the link has been used |

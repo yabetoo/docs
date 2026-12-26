@@ -6,107 +6,94 @@ description: Récupérez les détails d'une session de paiement existante.
 ## Endpoint
 
 ```bash
-GET /v1/checkout/sessions/:id
+GET https://buy.api.yabetoopay.com/v1/checkout/sessions/{id}
 ```
-
-## Paramètres
-
-### Paramètres de chemin
 
 | Paramètre | Description |
 |-----------|-------------|
-| `id` | **Obligatoire**. ID de la session de paiement |
+| `id` | **Obligatoire**. Identifiant de la session, préfixé `cs_` |
 
 ## Exemple de requête
 
-<CodeGroup>
-```bash cURL
-curl https://buy.api.yabetoopay.com/v1/checkout/sessions/cs_test_123456789 \
+```bash
+curl https://buy.api.yabetoopay.com/v1/checkout/sessions/cs_QVdT8sK2mR7xLpZ0aB4nCjE1 \
   -H "Authorization: Bearer YOUR_SECRET_KEY"
 ```
 
-```javascript JavaScript
-const Yabetoo = require("yabetoo-sdk");
-const yabetoo = new Yabetoo("YOUR_SECRET_KEY");
-
-const session = await yabetoo.checkoutSessions.retrieve("cs_test_123456789");
-```
-
-```python Python
-import yabetoo
-
-yabetoo.api_key = "YOUR_SECRET_KEY"
-
-session = yabetoo.CheckoutSession.retrieve("cs_test_123456789")
-```
-
-```php PHP
-<?php
-$yabetoo = new \Yabetoo\YabetooClient("YOUR_SECRET_KEY");
-
-$session = $yabetoo->checkoutSessions->retrieve("cs_test_123456789");
-```
-
-```java Java
-import com.yabetoo.Yabetoo;
-import com.yabetoo.model.CheckoutSession;
-
-Yabetoo.apiKey = "YOUR_SECRET_KEY";
-
-CheckoutSession session = CheckoutSession.retrieve("cs_test_123456789");
-```
-</CodeGroup>
+<Note>
+  Les SDK ne proposent pas encore cette lecture : appelez l'API directement.
+</Note>
 
 ## Réponse
 
+La session est renvoyée à la racine, sans enveloppe `data`.
+
 ```json
 {
-  "status": "success",
-  "data": {
-    "id": "cs_test_123456789",
-    "object": "checkout.session",
-    "amount": 10000,
-    "currency": "XAF",
-    "status": "complete",
-    "payment_status": "paid",
-    "url": "https://pay.yabetoo.com/c/cs_test_123456789",
-    "customer_details": {
-      "email": "client@example.com",
-      "name": "Jean Dupont"
-    },
-    "line_items": [
+  "id": "cs_QVdT8sK2mR7xLpZ0aB4nCjE1",
+  "object": "checkout.session",
+  "mode": "payment",
+  "status": "complete",
+  "payment_status": "paid",
+  "payment_intent": "pi_xyz789",
+  "url": "https://pay.yabetoo.com/c/cs_QVdT8sK2mR7xLpZ0aB4nCjE1",
+  "success_url": "https://votre-site.com/success",
+  "cancel_url": "https://votre-site.com/cancel",
+  "customer": "cus_abc123",
+  "customer_email": "client@example.com",
+  "customer_details": {
+    "email": "client@example.com",
+    "name": "Jean Dupont",
+    "phone": "+242066594471"
+  },
+  "client_reference_id": "order_12345",
+  "line_items": {
+    "object": "list",
+    "data": [
       {
-        "product_name": "T-shirt",
-        "quantity": 2,
-        "price": 5000,
-        "product_id": "prod_123"
+        "price_data": {
+          "currency": "xaf",
+          "unit_amount": 5000,
+          "product_data": { "name": "T-shirt" }
+        },
+        "quantity": 2
       }
-    ],
-    "metadata": {
-      "order_id": "6735"
-    },
-    "created_at": "2023-05-12T10:12:32Z",
-    "expires_at": 1683907200
-  }
+    ]
+  },
+  "amount_subtotal": 10000,
+  "amount_total": 10000,
+  "amount_discount": 0,
+  "currency": "xaf",
+  "billing_address": null,
+  "shipping_address": null,
+  "metadata": { "order_id": "6735" },
+  "expires_at": 1786355639,
+  "completed_at": 1786270112,
+  "created": 1786269239
 }
 ```
 
-### Statuts possibles
+| Champ | Description |
+|-------|-------------|
+| `payment_intent` | Paiement rattaché à la session, `null` tant qu'aucun n'existe |
+| `customer_details` | `null` si la session n'a pas d'email |
+| `line_items` | Liste sous `line_items.data` |
+| `amount_*` | Montants dans l'unité principale de la devise (`10000` = 10 000 XAF) |
+| `expires_at`, `created`, `completed_at` | Timestamps Unix en secondes ; `completed_at` vaut `null` avant le paiement |
 
-| Statut | Description |
-|--------|-------------|
-| `pending` | Session créée, en attente de paiement |
-| `complete` | Paiement effectué avec succès |
+### Statuts
+
+| `status` | Description |
+|----------|-------------|
+| `open` | En attente de paiement |
+| `complete` | Paiement effectué |
 | `expired` | Session expirée sans paiement |
-| `canceled` | Session annulée |
 
-## Codes d'erreur
+`payment_status` vaut `unpaid`, `paid` ou `no_payment_required`.
 
-| Code | Description |
-|------|-------------|
-| `session_not_found` | Session introuvable |
-| `invalid_session_id` | Format d'ID de session invalide |
+## Erreurs
 
-<Note>
-  Les sessions complétées ou expirées restent accessibles pendant 30 jours.
-</Note>
+| Statut HTTP | Description |
+|-------------|-------------|
+| `401` | Clé absente ou invalide |
+| `404` | Session introuvable, ou créée par un autre compte |

@@ -9,9 +9,11 @@ Après avoir créé un lien de paiement, vous recevez une URL unique dans la ré
 
 ```json
 {
-  "id": "plink_abc123def456ghi789jkl012",
-  "url": "https://pay.yabetoo.com/p/formations",
-  "slug": "formations"
+  "data": {
+    "id": "plink_abc123def456ghi789jkl012",
+    "slug": "formations"
+  },
+  "publicUrl": "https://pay.yabetoo.com/p/formations"
 }
 ```
 
@@ -62,7 +64,7 @@ L'URL peut prendre deux formes :
     Format court et direct :
 
     ```text
-    [Votre Entreprise] Payez votre commande de 25 000 XOF en toute sécurité : https://pay.yabetoo.com/p/formations
+    [Votre Entreprise] Payez votre commande de 25 000 XAF en toute sécurité : https://pay.yabetoo.com/p/formations
     ```
 
     <Tip>
@@ -81,7 +83,7 @@ L'URL peut prendre deux formes :
     Voici le lien pour finaliser votre commande :
     https://pay.yabetoo.com/p/formations
 
-    Montant : 25 000 XOF
+    Montant : 25 000 XAF
 
     Le paiement est 100% sécurisé. N'hésitez pas si vous avez des questions !
     ```
@@ -111,7 +113,7 @@ L'URL peut prendre deux formes :
 <a href="https://pay.yabetoo.com/p/formations"
    class="yabetoo-payment-button"
    target="_blank">
-  Acheter maintenant - 25 000 XOF
+  Acheter maintenant - 25 000 XAF
 </a>
 
 <style>
@@ -208,7 +210,7 @@ Objet : Facture #1234 - [Votre Entreprise]
 
 Bonjour [Nom],
 
-Veuillez trouver ci-dessous le lien pour régler votre facture #1234 d'un montant de 50 000 XOF.
+Veuillez trouver ci-dessous le lien pour régler votre facture #1234 d'un montant de 50 000 XAF.
 
 👉 Payer maintenant : https://pay.yabetoo.com/p/facture-1234
 
@@ -232,9 +234,9 @@ Votre panier est prêt. Finalisez votre commande en cliquant sur le lien ci-dess
 🛒 Voir et payer : https://pay.yabetoo.com/p/commande-xyz
 
 Récapitulatif :
-- Formation JavaScript : 25 000 XOF
-- Formation React : 35 000 XOF
-Total : 60 000 XOF
+- Formation JavaScript : 25 000 XAF
+- Formation React : 35 000 XAF
+Total : 60 000 XAF
 
 À très bientôt !
 L'équipe [Votre Entreprise]
