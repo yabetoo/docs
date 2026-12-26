@@ -1,3 +1,99 @@
 ---
 title: "Get Checkout Session"
+description: "Retrieve the details of an existing checkout session."
 ---
+
+## Endpoint
+
+```bash
+GET https://buy.api.yabetoopay.com/v1/checkout/sessions/{id}
+```
+
+| Parameter | Description |
+|-----------|-------------|
+| `id` | **Required**. Session identifier, prefixed `cs_` |
+
+## Example Request
+
+```bash
+curl https://buy.api.yabetoopay.com/v1/checkout/sessions/cs_QVdT8sK2mR7xLpZ0aB4nCjE1 \
+  -H "Authorization: Bearer YOUR_SECRET_KEY"
+```
+
+<Note>
+  The SDKs do not offer this call yet: use the API directly.
+</Note>
+
+## Response
+
+The session is returned at the root, without a `data` envelope.
+
+```json
+{
+  "id": "cs_QVdT8sK2mR7xLpZ0aB4nCjE1",
+  "object": "checkout.session",
+  "mode": "payment",
+  "status": "complete",
+  "payment_status": "paid",
+  "payment_intent": "pi_xyz789",
+  "url": "https://pay.yabetoo.com/c/cs_QVdT8sK2mR7xLpZ0aB4nCjE1",
+  "success_url": "https://your-site.com/success",
+  "cancel_url": "https://your-site.com/cancel",
+  "customer": "cus_abc123",
+  "customer_email": "customer@example.com",
+  "customer_details": {
+    "email": "customer@example.com",
+    "name": "Jean Dupont",
+    "phone": "+242066594471"
+  },
+  "client_reference_id": "order_12345",
+  "line_items": {
+    "object": "list",
+    "data": [
+      {
+        "price_data": {
+          "currency": "xaf",
+          "unit_amount": 5000,
+          "product_data": { "name": "T-shirt" }
+        },
+        "quantity": 2
+      }
+    ]
+  },
+  "amount_subtotal": 10000,
+  "amount_total": 10000,
+  "amount_discount": 0,
+  "currency": "xaf",
+  "billing_address": null,
+  "shipping_address": null,
+  "metadata": { "order_id": "6735" },
+  "expires_at": 1786355639,
+  "completed_at": 1786270112,
+  "created": 1786269239
+}
+```
+
+| Field | Description |
+|-------|-------------|
+| `payment_intent` | Payment attached to the session, `null` until one exists |
+| `customer_details` | `null` when the session has no email |
+| `line_items` | List under `line_items.data` |
+| `amount_*` | Amounts in the main unit of the currency (`10000` = 10,000 XAF) |
+| `expires_at`, `created`, `completed_at` | Unix timestamps in seconds; `completed_at` is `null` before payment |
+
+### Statuses
+
+| `status` | Description |
+|----------|-------------|
+| `open` | Waiting for payment |
+| `complete` | Paid |
+| `expired` | Expired without payment |
+
+`payment_status` is `unpaid`, `paid` or `no_payment_required`.
+
+## Errors
+
+| HTTP status | Description |
+|-------------|-------------|
+| `401` | Missing or invalid key |
+| `404` | Session not found, or created by another account |

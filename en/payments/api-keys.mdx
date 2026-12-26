@@ -97,10 +97,18 @@ curl -X POST "https://buy.api.yabetoopay.com/v1/checkout/sessions" \
   -H "Authorization: Bearer your_secret_key_here" \
   -H "Content-Type: application/json" \
   -d '{
-    "amount": 1000,
-    "currency": "EUR",
     "success_url": "https://yoursite.com/success",
-    "cancel_url": "https://yoursite.com/cancel"
+    "cancel_url": "https://yoursite.com/cancel",
+    "line_items": [
+      {
+        "price_data": {
+          "currency": "xaf",
+          "unit_amount": 1000,
+          "product_data": { "name": "T-shirt" }
+        },
+        "quantity": 1
+      }
+    ]
   }'
 ```
 
