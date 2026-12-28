@@ -46,6 +46,40 @@ The same event for a disbursement funded from the deposit wallet. Its outcomes a
 
 The only other disbursement lifecycle event is `disbursement.created`.
 
+### `refund.succeeded`
+
+Triggered when a refund has reached the customer. A refund ends with either `refund.succeeded` or `refund.failed`, never both.
+
+- **Identifiers to use:** `data.id` for the refund, `data.chargeId` and `data.intentId` for the original payment.
+- **Typical Actions:**
+  - Mark the order as refunded
+  - Notify your customer
+
+```json
+{
+  "id": "ref_OHJxhYw1bXZz8IXJ7LlSzXKOnHZiLDtJrQP9",
+  "object": "refund",
+  "account": "acct_7Hq2LmZx9RtYb4VnWs1KdP0e",
+  "chargeId": "ch_ADdQhObdEDlz4L0kl7qNRniFjruNcrcY85xq",
+  "intentId": "pi_OYgGCdY1VaWvszwZcAY7VXvuXI70Ao9rsuMl",
+  "amount": 5000,
+  "disbursedAmount": 5000,
+  "currency": "xaf",
+  "status": "succeeded",
+  "failureCode": null,
+  "executedAt": "2026-02-16T15:40:02.000+00:00"
+}
+```
+
+`disbursedAmount` is the amount actually sent to the customer.
+
+### `refund.failed`
+
+Triggered when a refund does not go through. The payload is the same, with `status: "failed"`.
+
+- `failureCode` gives the reason when it is known. It is `null` if Yabetoo declined your refund request.
+- Do not treat the order as refunded.
+
 ### `checkout.session.completed`
 
 Triggered when a [checkout session](/en/payments/checkout-page/create) is paid successfully.
