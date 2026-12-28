@@ -46,6 +46,40 @@ Même événement pour un décaissement financé par le portefeuille de dépôt.
 
 Le seul autre événement du cycle de vie d'un décaissement est `disbursement.created`.
 
+### `refund.succeeded`
+
+Déclenché lorsqu'un remboursement est arrivé chez le client. Un remboursement se termine par `refund.succeeded` ou par `refund.failed`, jamais les deux.
+
+- **Identifiants à utiliser :** `data.id` pour le remboursement, `data.chargeId` et `data.intentId` pour le paiement d'origine.
+- **Actions typiques :**
+  - Marquer la commande comme remboursée
+  - Prévenir votre client
+
+```json
+{
+  "id": "ref_OHJxhYw1bXZz8IXJ7LlSzXKOnHZiLDtJrQP9",
+  "object": "refund",
+  "account": "acct_7Hq2LmZx9RtYb4VnWs1KdP0e",
+  "chargeId": "ch_ADdQhObdEDlz4L0kl7qNRniFjruNcrcY85xq",
+  "intentId": "pi_OYgGCdY1VaWvszwZcAY7VXvuXI70Ao9rsuMl",
+  "amount": 5000,
+  "disbursedAmount": 5000,
+  "currency": "xaf",
+  "status": "succeeded",
+  "failureCode": null,
+  "executedAt": "2026-02-16T15:40:02.000+00:00"
+}
+```
+
+`disbursedAmount` est la somme réellement envoyée au client.
+
+### `refund.failed`
+
+Déclenché lorsqu'un remboursement n'aboutit pas. Le payload est le même, avec `status: "failed"`.
+
+- `failureCode` donne le motif quand il est connu. Il vaut `null` si Yabetoo a refusé votre demande de remboursement.
+- Ne considérez pas la commande comme remboursée.
+
 ### `checkout.session.completed`
 
 Déclenché lorsqu'une [session de paiement](/fr/payments/checkout-page/create) est payée avec succès.
