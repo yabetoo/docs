@@ -19,7 +19,7 @@ Le système de promotions Yabetoo se compose de deux entités :
 ```
 Coupon "Summer Sale 20%"
 ├── Code Promo "SUMMER20" (public, max 1000 utilisations)
-├── Code Promo "SUMMERVIP" (VIP, min 50€ d'achat)
+├── Code Promo "SUMMERVIP" (VIP, min 30 000 XAF d'achat)
 └── Code Promo "SUMMER-JEAN" (limité aux clients: cus_xxx)
 ```
 
@@ -73,7 +73,7 @@ Un **Coupon** définit le type et le montant de la réduction. Il peut être ré
       }'
     ```
 
-    **Exemple :** 20% sur un panier de 100€ = 80€ à payer
+    **Exemple :** 20 % sur un panier de 50 000 XAF = 40 000 XAF à payer
   </Tab>
 
   <Tab title="Montant fixe">
@@ -86,14 +86,17 @@ Un **Coupon** définit le type et le montant de la réduction. Il peut être ré
       -H "Authorization: Bearer sk_live_..." \
       -H "Content-Type: application/json" \
       -d '{
-        "name": "Welcome 10€",
-        "amountOff": 10,
-        "currency": "EUR",
+        "name": "Welcome 5000",
+        "amountOff": 5000,
         "duration": "once"
       }'
     ```
 
-    **Exemple :** -10€ sur un panier de 50€ = 40€ à payer
+    **Exemple :** -5 000 XAF sur un panier de 25 000 XAF = 20 000 XAF à payer
+
+    <Note>
+      `amountOff` est dans l'unité principale de la devise et ne porte pas de devise : il s'applique quelle que soit celle de la commande. Pour fixer un montant par devise, utilisez `currencyOptions`. `percentOff` ne se combine ni avec `amountOff` ni avec `currencyOptions`.
+    </Note>
   </Tab>
 
   <Tab title="Multi-devises">
@@ -107,11 +110,9 @@ Un **Coupon** définit le type et le montant de la réduction. Il peut être ré
       -H "Content-Type: application/json" \
       -d '{
         "name": "Welcome Discount",
-        "amountOff": 10,
         "currencyOptions": {
-          "EUR": { "amountOff": 10 },
-          "USD": { "amountOff": 11 },
-          "XOF": { "amountOff": 6500 }
+          "xaf": { "amountOff": 5000 },
+          "eur": { "amountOff": 8 }
         },
         "duration": "once"
       }'
@@ -216,10 +217,10 @@ Un **Code Promo** (PromotionCode) est le code que les clients utilisent. Il est 
 | `expiresAt` | DateTime \| null | Date d'expiration |
 | `maxRedemptions` | number \| null | Nombre max d'utilisations |
 | `timesRedeemed` | number | Utilisations actuelles |
-| `minimumAmount` | number \| null | Montant minimum d'achat |
-| `minimumAmountCurrency` | string \| null | Devise du minimum |
-| `firstTimeTransaction` | boolean | Réservé aux premiers achats |
-| `customerIds` | string[] | Liste blanche de clients |
+| `restrictions.minimumAmount` | number \| null | Montant minimum d'achat |
+| `restrictions.minimumAmountCurrency` | string \| null | Devise du minimum |
+| `restrictions.firstTimeTransaction` | boolean | Réservé aux premiers achats |
+| `restrictions.customerIds` | string[] | Liste blanche de clients |
 
 ### Créer un Code Promo
 
@@ -231,7 +232,7 @@ curl -X POST https://buy.api.yabetoopay.com/v1/promotion-codes \
     "couponId": "coupon_summer2024",
     "code": "SUMMER20",
     "maxRedemptions": 1000,
-    "expiresAt": "2024-08-31T23:59:59Z"
+    "expiresAt": "2030-08-31T23:59:59Z"
   }'
 ```
 
@@ -249,12 +250,14 @@ curl -X POST https://buy.api.yabetoopay.com/v1/promotion-codes \
     {
       "couponId": "coupon_20percent",
       "code": "SAVE20",
-      "minimumAmount": 50,
-      "minimumAmountCurrency": "EUR"
+      "restrictions": {
+        "minimumAmount": 30000,
+        "minimumAmountCurrency": "xaf"
+      }
     }
     ```
 
-    Le code ne fonctionne que si le panier dépasse 50€.
+    Le code ne fonctionne que si le panier atteint 30 000 XAF.
   </Tab>
 
   <Tab title="Premier achat">
@@ -264,7 +267,9 @@ curl -X POST https://buy.api.yabetoopay.com/v1/promotion-codes \
     {
       "couponId": "coupon_welcome",
       "code": "WELCOME15",
-      "firstTimeTransaction": true
+      "restrictions": {
+        "firstTimeTransaction": true
+      }
     }
     ```
 
@@ -278,11 +283,9 @@ curl -X POST https://buy.api.yabetoopay.com/v1/promotion-codes \
     {
       "couponId": "coupon_vip",
       "code": "VIP50",
-      "customerIds": [
-        "cus_abc123",
-        "cus_def456",
-        "cus_ghi789"
-      ]
+      "restrictions": {
+        "customerIds": ["cus_abc123", "cus_def456", "cus_ghi789"]
+      }
     }
     ```
 
@@ -296,7 +299,7 @@ curl -X POST https://buy.api.yabetoopay.com/v1/promotion-codes \
     {
       "couponId": "coupon_blackfriday",
       "code": "BLACKFRIDAY",
-      "expiresAt": "2024-11-30T23:59:59Z",
+      "expiresAt": "2030-11-30T23:59:59Z",
       "maxRedemptions": 500
     }
     ```
@@ -370,8 +373,8 @@ Chaque utilisation d'un coupon/code promo est enregistrée dans `CouponRedemptio
   "customerId": "cus_xyz789",
   "customerEmail": "client@example.com",
   "orderId": "ord_def456",
-  "discountAmount": 20,
-  "currency": "EUR",
+  "discountAmount": 5000,
+  "currency": "xaf",
   "createdAt": "2024-07-15T14:30:00Z"
 }
 ```
@@ -401,13 +404,13 @@ const discount = coupon.getAmountOffForCurrency(currency);
 ### Exemple complet
 
 ```
-Panier: 120€
+Panier: 60 000 XAF
 Coupon: 20% de réduction
 
 Calcul:
-- Sous-total: 120€
-- Réduction: 120 × 0.20 = 24€
-- Total: 120 - 24 = 96€
+- Sous-total: 60 000 XAF
+- Réduction: 60 000 × 0.20 = 12 000 XAF
+- Total: 60 000 - 12 000 = 48 000 XAF
 ```
 
 ---
@@ -423,16 +426,16 @@ Calcul:
       "name": "Summer Sale 20%",
       "percentOff": 20,
       "amountOff": null,
-      "currencyOptions": {},
+      "currencyOptions": null,
       "duration": "once",
       "durationInMonths": null,
       "maxRedemptions": 1000,
       "timesRedeemed": 156,
-      "redeemBy": "2024-08-31T23:59:59.000Z",
+      "redeemBy": "2030-08-31T23:59:59.000Z",
       "appliesToProducts": null,
       "valid": true,
-      "createdAt": "2024-06-01T00:00:00.000Z",
-      "updatedAt": "2024-07-15T14:30:00.000Z"
+      "metadata": null,
+      "createdAt": "2024-06-01T00:00:00.000Z"
     }
     ```
   </Tab>
@@ -445,20 +448,22 @@ Calcul:
       "couponId": "coupon_summer2024_20percent",
       "code": "SUMMER20",
       "active": true,
-      "expiresAt": "2024-08-31T23:59:59.000Z",
+      "expiresAt": "2030-08-31T23:59:59.000Z",
       "maxRedemptions": 1000,
       "timesRedeemed": 156,
-      "minimumAmount": null,
-      "minimumAmountCurrency": null,
-      "firstTimeTransaction": false,
-      "customerIds": null,
+      "restrictions": {
+        "minimumAmount": null,
+        "minimumAmountCurrency": null,
+        "firstTimeTransaction": false,
+        "customerIds": null
+      },
+      "metadata": null,
       "coupon": {
         "id": "coupon_summer2024_20percent",
         "name": "Summer Sale 20%",
         "percentOff": 20
       },
-      "createdAt": "2024-06-01T00:00:00.000Z",
-      "updatedAt": "2024-07-15T14:30:00.000Z"
+      "createdAt": "2024-06-01T00:00:00.000Z"
     }
     ```
   </Tab>
@@ -479,7 +484,7 @@ curl -X POST https://buy.api.yabetoopay.com/v1/coupons \
     "percentOff": 30,
     "duration": "once",
     "maxRedemptions": 500,
-    "redeemBy": "2024-11-30T23:59:59Z"
+    "redeemBy": "2030-11-30T23:59:59Z"
   }'
 ```
 
@@ -503,8 +508,8 @@ curl -X POST https://buy.api.yabetoopay.com/v1/promotion-codes/validate \
   -H "Content-Type: application/json" \
   -d '{
     "code": "SUMMER20",
-    "amount": 100,
-    "currency": "EUR",
+    "currency": "xaf",
+    "items": [{ "priceId": "price_abc123", "quantity": 1 }],
     "customerEmail": "client@example.com"
   }'
 ```
@@ -560,20 +565,21 @@ curl -X PATCH https://buy.api.yabetoopay.com/v1/promotion-codes/promo_xxx \
     ```json
     {
       "coupon": {
-        "name": "Welcome 10€",
-        "amountOff": 10,
-        "currency": "EUR",
+        "name": "Welcome 5000",
+        "amountOff": 5000,
         "duration": "once"
       },
       "promotionCode": {
         "code": "WELCOME10",
-        "firstTimeTransaction": true,
-        "minimumAmount": 30,
-        "minimumAmountCurrency": "EUR"
+        "restrictions": {
+          "firstTimeTransaction": true,
+          "minimumAmount": 20000,
+          "minimumAmountCurrency": "xaf"
+        }
       }
     }
     ```
-    **Résultat :** -10€ pour les nouveaux clients avec panier > 30€
+    **Résultat :** -5 000 XAF pour les nouveaux clients avec un panier d'au moins 20 000 XAF
   </Tab>
 
   <Tab title="Black Friday">
@@ -584,11 +590,11 @@ curl -X PATCH https://buy.api.yabetoopay.com/v1/promotion-codes/promo_xxx \
         "percentOff": 40,
         "duration": "once",
         "maxRedemptions": 1000,
-        "redeemBy": "2024-11-30T23:59:59Z"
+        "redeemBy": "2030-11-30T23:59:59Z"
       },
       "promotionCode": {
         "code": "BLACK40",
-        "expiresAt": "2024-11-30T23:59:59Z"
+        "expiresAt": "2030-11-30T23:59:59Z"
       }
     }
     ```
@@ -605,7 +611,9 @@ curl -X PATCH https://buy.api.yabetoopay.com/v1/promotion-codes/promo_xxx \
       },
       "promotionCode": {
         "code": "VIP15",
-        "customerIds": ["cus_vip1", "cus_vip2", "cus_vip3"]
+        "restrictions": {
+          "customerIds": ["cus_vip1", "cus_vip2", "cus_vip3"]
+        }
       }
     }
     ```

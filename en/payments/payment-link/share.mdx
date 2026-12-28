@@ -9,9 +9,11 @@ After creating a payment link, you receive a unique URL in the response:
 
 ```json
 {
-  "id": "plink_abc123def456ghi789jkl012",
-  "url": "https://pay.yabetoo.com/p/training",
-  "slug": "training"
+  "data": {
+    "id": "plink_abc123def456ghi789jkl012",
+    "slug": "training"
+  },
+  "publicUrl": "https://pay.yabetoo.com/p/training"
 }
 ```
 
@@ -62,7 +64,7 @@ The URL can take two forms:
     Short and direct format:
 
     ```text
-    [Your Company] Pay your order of 25,000 XOF securely: https://pay.yabetoo.com/p/training
+    [Your Company] Pay your order of 25,000 XAF securely: https://pay.yabetoo.com/p/training
     ```
 
     <Tip>
@@ -81,7 +83,7 @@ The URL can take two forms:
     Here's the link to complete your order:
     https://pay.yabetoo.com/p/training
 
-    Amount: 25,000 XOF
+    Amount: 25,000 XAF
 
     Payment is 100% secure. Feel free to reach out if you have any questions!
     ```
@@ -111,7 +113,7 @@ The URL can take two forms:
 <a href="https://pay.yabetoo.com/p/training"
    class="yabetoo-payment-button"
    target="_blank">
-  Buy Now - 25,000 XOF
+  Buy Now - 25,000 XAF
 </a>
 
 <style>
@@ -207,7 +209,7 @@ Subject: Invoice #1234 - [Your Company]
 
 Hello [Name],
 
-Please find below the link to pay your invoice #1234 for an amount of 50,000 XOF.
+Please find below the link to pay your invoice #1234 for an amount of 50,000 XAF.
 
 👉 Pay now: https://pay.yabetoo.com/p/invoice-1234
 
@@ -231,9 +233,9 @@ Your cart is ready. Complete your order by clicking the link below:
 🛒 View and pay: https://pay.yabetoo.com/p/order-xyz
 
 Summary:
-- JavaScript Course: 25,000 XOF
-- React Course: 35,000 XOF
-Total: 60,000 XOF
+- JavaScript Course: 25,000 XAF
+- React Course: 35,000 XAF
+Total: 60,000 XAF
 
 See you soon!
 The [Your Company] Team

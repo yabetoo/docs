@@ -23,7 +23,7 @@ Authorization: Bearer YOUR_SECRET_KEY
 |-----------|------|-------------|-------------|
 | `total` | `number` | Oui | Montant total dans la plus petite unité de devise (ex: 200000 = 200 000 XAF) |
 | `currency` | `string` | Oui | Code devise (ex: `xaf`, `xof`) |
-| `accountId` | `string` | Oui | Votre ID de compte Yabetoo |
+| `accountId` | `string` | Non | Sans effet : le compte est celui de votre clé secrète |
 | `successUrl` | `string` | Oui | URL de redirection après un paiement réussi |
 | `cancelUrl` | `string` | Oui | URL de redirection en cas d'annulation |
 | `items` | `array` | Oui | Liste des articles achetés |

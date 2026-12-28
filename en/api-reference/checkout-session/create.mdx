@@ -23,7 +23,7 @@ Authorization: Bearer YOUR_SECRET_KEY
 |-----------|------|----------|-------------|
 | `total` | `number` | Yes | Total amount in the smallest currency unit (e.g., 200000 = 200,000 XAF) |
 | `currency` | `string` | Yes | Currency code (e.g., `xaf`, `xof`) |
-| `accountId` | `string` | Yes | Your Yabetoo account ID |
+| `accountId` | `string` | No | No effect: the account is the one of your secret key |
 | `successUrl` | `string` | Yes | URL to redirect after successful payment |
 | `cancelUrl` | `string` | Yes | URL to redirect if payment is cancelled |
 | `items` | `array` | Yes | List of items being purchased |
